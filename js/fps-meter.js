@@ -195,6 +195,13 @@
       : null;
     const lines = [log.length ? `Barra ferma, ultimi scorrimenti della galleria (${log.length}):` : "Barra ferma: nessuno scorrimento della galleria da quando la pagina è aperta", conditions, assistLine];
     if (fitLine) lines.push(fitLine + (document.body.classList.contains("edit-mode") ? " — in modalità modifica si vedono le misure vere, senza riduzione" : ""));
+    // Il pollice che comanda (dal 13 dicembre): gli ultimi gesti sulle gallerie, per tarare la velocità dal telefono vero
+    const finger = window.__fingerLog;
+    if (Array.isArray(finger)) {
+      lines.push(finger.length
+        ? `Pollice che comanda, ultimi gesti (${finger.length}): ` + finger.slice(-6).reverse().map((g) => `dito ${g.dx > 0 ? "+" : ""}${g.dx} px a ${g.v} px/ms (+ = verso destra) → ${g.photos > 0 ? `${g.photos} foto avanti` : g.photos < 0 ? `${-g.photos} foto indietro` : "stessa foto"}, scorrimento di ${g.ms} ms${g.cancelled ? " (annullato)" : ""}`).join(" | ")
+        : "Pollice che comanda: nessun gesto sulla galleria da quando la pagina è aperta");
+    }
     log.slice(-limit).reverse().forEach((e) => lines.push(`- ${describeHold(e)} (${e.hash || "#/"})`));
     return lines;
   };

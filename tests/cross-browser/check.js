@@ -44,7 +44,9 @@
          col dito per scelta del proprietario (e lo fa: il dito sposta il testo, la pagina resta ferma, un tocco subito dopo lo apre ingrandito);
          portata la pagina in fondo, ci resta mentre la galleria cambia foto da sola (la barra con i numeri e le frecce non scivola sotto lo schermo:
          checkPhoneBottom, followPhoneBottom in js/app_v58.js); su Chromium uno swipe a sinistra e uno a destra cambiano la foto di una, uno obliquo fa
-         scorrere la pagina senza cambiarla, e dopo i gesti la galleria riprende da sola (checkPhoneSwipe);
+         scorrere la pagina senza cambiarla, e dopo i gesti la galleria riprende da sola (checkPhoneSwipe); dal 13 dicembre «il pollice comanda»: la foto segue il dito
+         (1:1), un colpo deciso salta più foto (fino a SWIPE_MAX_SKIP), un trascinamento lento si ferma sulla foto più vicina, sempre al centro, senza copie
+         lasciate nel binario (Chromium: tocco vero; i tre motori: eventi del puntatore con i tempi scritti, checkFingerSwipe);
        - Home (dal 24 novembre): «core archive» ha la freccia «→» dopo il nome (nel CSS, il testo del collegamento resta «core archive»), sta su una riga,
          ha un po' di spazio sotto e NESSUNA riga orizzontale (scelta del proprietario: idea B dello schizzo, senza la riga);
        - pagina About: i paragrafi mostrati sono quelli di testi/about.txt (dal 19 novembre il sito legge quel file; prima mostrava una copia in
@@ -1375,6 +1377,96 @@ async function checkPhoneBottom(context, base) {
   return problems;
 }
 
+// «Il pollice comanda» (13 dicembre), prova della logica nei TRE motori: Firefox e WebKit non lasciano mandare tocchi grezzi, ma si possono mandare eventi del puntatore
+// (pointerType "touch") con i tempi scritti evento per evento (la proprietà timeStamp dell'evento si sovrascrive): la velocità del dito è sempre quella voluta, e il
+// risultato non dipende dalla fretta della macchina. Non prova il browser vero (touch-action, la pagina che scorre da sola): lo fa checkPhoneSwipe, in Chromium, con il tocco
+// vero. Qui: la foto segue il dito; dito fermo e meno di metà strada → torna alla foto di prima; oltre metà → la foto dopo; swipe normale (220 px in 190 ms) → una foto;
+// colpo veloce (350 px in 60 ms) → da 2 a SWIPE_MAX_SKIP foto; colpetto veloce → una foto; dalla prima foto a destra si va all'ultima e dall'ultima a sinistra alla prima (le copie
+// ai lati si vedono durante il trascinamento e a fine corsa non resta nulla); un gesto più verticale che orizzontale e un tocco non muovono la galleria; un gesto annullato a metà
+// torna al centro di una foto; a riposo la posizione è sempre un numero intero di foto (al centro) e il riquadro ha l'altezza della foto.
+async function checkFingerSwipe(context, base) {
+  const problems = [];
+  if (context.__profile !== 'telefono') return problems;
+  const page = await context.newPage();
+  try {
+    await page.goto(`${base}/${LIVE_URL ? '' : '?visitor'}${SWIPE_ROUTE}`, { waitUntil: 'load', timeout: 45000 });
+    await page.waitForSelector('.photo-track > figure.photo', { state: 'attached', timeout: 20000 });
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 12000 }).catch(() => {});
+    await page.waitForTimeout(SETTLE_MS);
+    await page.evaluate(() => { const r = document.querySelector('.photo-viewport').getBoundingClientRect(); window.scrollTo(0, Math.max(0, window.scrollY + r.top - 60)); });
+    await page.waitForTimeout(600);
+    await holdAutoplay(page); // il mouse sopra la galleria ferma l'avanzamento automatico
+    const out = await page.evaluate(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const vp = document.querySelector('.photo-viewport'); const tr = document.querySelector('.photo-track');
+      const state = () => {
+        const mt = /^matrix(3d)?\(([^)]*)\)$/.exec(getComputedStyle(tr).transform || ''); const tx = mt ? parseFloat(mt[2].split(',')[mt[1] ? 12 : 4]) : 0;
+        const figs = [...tr.children]; let lead = 0; while (figs[lead] && figs[lead].classList.contains('photo-clone')) lead++;
+        const n = figs.filter((f) => !f.classList.contains('photo-clone')).length; const pos = -tx / tr.getBoundingClientRect().width - lead;
+        return { pos, idx: ((Math.round(pos) % n) + n) % n, n, clones: figs.length - n, h: vp.getBoundingClientRect().height, y: window.scrollY };
+      };
+      const rest = async () => { for (let i = 0; i < 60; i++) { const a = state(); await sleep(100); const b = state(); if (Math.abs(a.pos - b.pos) < 1e-4 && a.clones === b.clones) return b; } return state(); };
+      const y0 = Math.round(vp.getBoundingClientRect().top + 300);
+      const fire = (type, x, y, t) => {
+        const target = document.elementFromPoint(x, y) || document.body;
+        const ev = new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true, composed: true, buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1 });
+        Object.defineProperty(ev, 'timeStamp', { value: t });
+        target.dispatchEvent(ev);
+      };
+      // un gesto: elenco di [x, y, t]; "fine": 'up' | 'cancel' | 'nessuna' (il dito resta giù)
+      const gesture = async (pts, fine = 'up') => { fire('pointerdown', pts[0][0], pts[0][1], pts[0][2]); for (let i = 1; i < pts.length; i++) { fire('pointermove', pts[i][0], pts[i][1], pts[i][2]); await sleep(6); } const last = pts[pts.length - 1]; if (fine === 'up') fire('pointerup', last[0], last[1], last[2] + 2); else if (fine === 'cancel') fire('pointercancel', last[0], last[1], last[2] + 2); };
+      const line = (x1, x2, ms, n, t0 = 1000) => Array.from({ length: n + 1 }, (_, i) => [x1 + ((x2 - x1) * i) / n, y0, t0 + (ms * i) / n]);
+      const step = (a, b) => ((b.idx - a.idx + b.n) % b.n);
+      const res = []; const ok = (name, cond, detail) => res.push({ name, ok: Boolean(cond), detail });
+      const centered = (e) => Math.abs(e.pos - Math.round(e.pos)) < 0.002 && e.clones === 0;
+      const metrics = {};
+      let s = await rest(); if (s.n < 6) return { skipped: true, n: s.n };
+      // 1. segue il dito, 1:1; la pagina non si muove
+      let pts = line(300, 180, 700, 8); pts.push([180, y0, 1300]); await gesture(pts, 'nessuna'); await sleep(80);
+      let m = state(); metrics.follow = (m.pos - s.pos) * 390;
+      ok('la foto segue il dito (120 px di dito, 15 di soglia: circa 105)', Math.abs(metrics.follow - 105) < 3, `si è mossa di ${metrics.follow.toFixed(1)} px`);
+      ok('mentre si trascina la pagina resta ferma', Math.abs(m.y - s.y) < 1);
+      fire('pointerup', 180, y0, 1302); let e = await rest();
+      ok('dito fermo prima di staccarsi e meno di metà strada: torna alla foto di prima, al centro', step(s, e) === 0 && centered(e), `foto ${s.idx + 1}→${e.idx + 1}, posizione ${e.pos.toFixed(3)}, copie ${e.clones}`);
+      // 2. oltre metà strada
+      s = e; await gesture([...line(330, 80, 900, 10), [80, y0, 1500]]); e = await rest();
+      ok('dito fermo oltre metà strada: va alla foto dopo, al centro', step(s, e) === 1 && centered(e), `foto ${s.idx + 1}→${e.idx + 1}`);
+      // 3. colpo veloce
+      s = e; await gesture(line(375, 15, 40, 4)); const L = window.__fingerLast; e = await rest(); metrics.skip = step(s, e); metrics.v = L && L.v;
+      ok('colpo fortissimo (360 px in 40 ms): salta più foto ma non oltre il tetto (4), e si ferma al centro', metrics.skip >= 2 && metrics.skip <= 4 && centered(e), `foto ${s.idx + 1}→${e.idx + 1} (${metrics.skip}), velocità ${L && L.v} px/ms, durata ${L && L.ms} ms`);
+      s = e; await gesture(line(370, 20, 100, 6)); e = await rest(); ok('colpo veloce (350 px in 100 ms): salta da 2 a 4 foto, al centro', step(s, e) >= 2 && step(s, e) <= 4 && centered(e), `foto ${s.idx + 1}→${e.idx + 1} (${step(s, e)})`);
+      // 4. swipe normale e colpetto
+      s = e; await gesture(line(305, 85, 190, 12)); e = await rest(); ok('swipe normale (220 px in 190 ms): una foto, al centro', step(s, e) === 1 && centered(e), `foto ${s.idx + 1}→${e.idx + 1}`);
+      s = e; await gesture(line(220, 180, 60, 4)); e = await rest(); ok('colpetto veloce (40 px in 60 ms): una foto', step(s, e) === 1 && centered(e), `foto ${s.idx + 1}→${e.idx + 1}`);
+      // 5. giro infinito: alla prima foto, poi a destra (si vede la foto prima della prima) e si arriva all'ultima
+      for (let g = 0; g < 40 && state().idx !== 0; g++) { if (state().idx >= 4) await gesture(line(20, 370, 60, 6)); else await gesture([...line(80, 330, 700, 8), [330, y0, 1300]]); await rest(); }
+      s = await rest(); ok('alla prima foto', s.idx === 0, `foto ${s.idx + 1}`);
+      pts = line(100, 340, 800, 10); await gesture(pts.slice(0, 8), 'nessuna'); await sleep(80); m = state();
+      ok('dalla prima foto, trascinando a destra, si vede la foto prima (la copia dell\'ultima)', m.clones >= 1 && m.pos < -0.1, `copie ${m.clones}, posizione ${m.pos.toFixed(2)}`);
+      fire('pointerup', pts[7][0], pts[7][1], pts[7][2] + 2); e = await rest(); ok('dalla prima si arriva all\'ultima, al centro e senza copie', e.idx === e.n - 1 && centered(e), `foto ${e.idx + 1} di ${e.n}, copie ${e.clones}`);
+      s = e; await gesture([...line(330, 90, 900, 10), [90, y0, 1500]]); e = await rest(); ok('dall\'ultima, a sinistra, si arriva alla prima, al centro', e.idx === 0 && centered(e), `foto ${s.idx + 1}→${e.idx + 1}`);
+      // 6. gesto più verticale che orizzontale, e tocco semplice: la galleria non si muove
+      s = e; const before = window.__fingerLast; await gesture([[250, y0 + 80, 1000], [246, y0 + 40, 1040], [242, y0, 1080], [240, y0 - 60, 1120], [238, y0 - 120, 1160]]); await sleep(150); e = state();
+      ok('gesto più verticale che orizzontale: la galleria non si muove', Math.abs(e.pos - s.pos) < 1e-3 && e.clones === 0 && window.__fingerLast === before, `posizione ${s.pos.toFixed(3)}→${e.pos.toFixed(3)}`);
+      await gesture([[200, y0, 1000], [200, y0, 1060]]); await sleep(150); e = state(); ok('un tocco senza movimento non muove la galleria', Math.abs(e.pos - s.pos) < 1e-3 && e.clones === 0);
+      // 7. gesto annullato dal browser a metà (pointercancel)
+      await gesture(line(300, 230, 400, 6), 'cancel'); e = await rest(); ok('gesto annullato a metà (pointercancel): la galleria torna al centro di una foto', centered(e) && e.idx === s.idx, `foto ${s.idx + 1}→${e.idx + 1}, copie ${e.clones}`);
+      // 8. a riposo il riquadro ha l'altezza della foto
+      const top = vp.getBoundingClientRect().top; const f = [...tr.children].find((fig) => Math.abs(fig.getBoundingClientRect().left - vp.getBoundingClientRect().left) < 2);
+      if (!f) ok('a riposo una foto sta al centro del riquadro', false, 'nessuna foto allineata al riquadro');
+      else { let b = f.getBoundingClientRect().bottom; f.querySelectorAll('.photo-frame, .caption-box').forEach((node) => { b = Math.max(b, node.getBoundingClientRect().bottom); }); ok('a riposo il riquadro ha l\'altezza della foto', Math.abs(state().h - (b - top)) < 1.5, `riquadro ${state().h.toFixed(1)} px, foto ${(b - top).toFixed(1)} px`); }
+      return { res, metrics };
+    });
+    if (out.skipped) { console.log(`  [pollice comanda] ${context.__engine} telefono: la galleria ha solo ${out.n} foto: non provato`); await page.close(); return problems; }
+    out.res.filter((r) => !r.ok).forEach((r) => problems.push(`su telefono, «il pollice comanda»: ${r.name}${r.detail ? ` (${r.detail})` : ''}`));
+    console.log(`  [pollice comanda] ${context.__engine} telefono: ${out.res.length} prove, ${out.res.filter((r) => r.ok).length} ok; segue il dito di ${out.metrics.follow.toFixed(0)} px su 105, colpo veloce (${out.metrics.v} px/ms) ${out.metrics.skip} foto${problems.length ? ': PROBLEMI' : ': ok'}`);
+  } catch (e) {
+    problems.push(`prova del pollice che comanda non riuscita (${context.__engine}): ${String(e.message).split('\n')[0]}`);
+  }
+  await page.close();
+  return problems;
+}
+
 // Swipe sulla galleria (e trascinamento del testo scorrevole), con un dito vero simulato (tocco, movimenti ogni 16 ms, rilascio: Chromium soltanto, gli altri due
 // motori non lasciano mandare tocchi grezzi). Stills: prima il testo scorrevole (il dito lo trascina di 120 px, la pagina resta ferma, un tocco subito dopo lo
 // apre ingrandito), poi: swipe a sinistra → una foto avanti; a destra → una indietro; un gesto obliquo (80 px di lato, 140 in giù) fa scorrere la
@@ -1420,8 +1512,14 @@ async function checkPhoneSwipe(context, base) {
     const state = () => page.evaluate(() => {
       const figs = [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')].filter((f) => getComputedStyle(f).display !== 'none'); const vp = document.querySelector('.photo-viewport').getBoundingClientRect();
       let cur = 0; let best = Infinity; figs.forEach((f, i) => { const d = Math.abs(f.getBoundingClientRect().left - vp.left); if (d < best) { best = d; cur = i; } });
-      return { cur, n: figs.length, y: window.scrollY, moving: document.querySelector('.photo-track').getAnimations().some((a) => a.playState === 'running') };
+      const tr = document.querySelector('.photo-track'); const mt = /^matrix(3d)?\(([^)]*)\)$/.exec(getComputedStyle(tr).transform || ''); const tx = mt ? parseFloat(mt[2].split(',')[mt[1] ? 12 : 4]) : 0;
+      const all = [...tr.children]; let lead = 0; while (all[lead] && all[lead].classList.contains('photo-clone')) lead++;
+      return { cur, n: figs.length, y: window.scrollY, moving: tr.getAnimations().some((a) => a.playState === 'running'), tw: tr.getBoundingClientRect().width, pos: -tx / tr.getBoundingClientRect().width - lead, clones: all.length - figs.length };
     });
+    // un gesto con i tempi scritti (evento per evento): la velocità del dito è quella voluta, qualunque sia la velocità della macchina
+    let T0 = Date.now() / 1000;
+    const touchT = (type, x, y, tms) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }], timestamp: T0 + tms / 1000 });
+    const swipeT = async (x1, y1, x2, y2, ms) => { const steps = Math.max(4, Math.round(ms / 16)); T0 = Date.now() / 1000; await touchT('touchStart', x1, y1, 0); for (let i = 1; i <= steps; i++) { await touchT('touchMove', x1 + ((x2 - x1) * i) / steps, y1 + ((y2 - y1) * i) / steps, (ms * i) / steps); await page.waitForTimeout(Math.max(0, ms / steps - 2)); } await touchT('touchEnd', x2, y2, ms); };
     const settle = async (maxMs) => { const t0 = Date.now(); let still = 0; while (Date.now() - t0 < maxMs && still < 4) { still = (await state()).moving ? 0 : still + 1; await page.waitForTimeout(150); } };
     const where = () => page.evaluate(() => { const r = document.querySelector('.photo-viewport').getBoundingClientRect(); return { y: Math.round((Math.max(r.top, 60) + Math.min(r.bottom, window.innerHeight - 60)) / 2), cx: Math.round(window.innerWidth / 2) }; });
     // il mouse fuori e poi sopra la galleria: ferma l'avanzamento automatico tra un gesto e l'altro (mouseleave lo riprende, mouseenter lo ferma)
@@ -1432,13 +1530,13 @@ async function checkPhoneSwipe(context, base) {
     const rows = [];
     await hold();
     // 1) swipe a sinistra: una foto avanti, la pagina non si muove
-    let w = await where(); const a1 = await state(); await swipe(w.cx + 110, w.y, w.cx - 110, w.y + 5); await page.waitForTimeout(300);
+    let w = await where(); const a1 = await state(); await swipe(w.cx + 130, w.y, w.cx - 130, w.y + 5); await page.waitForTimeout(300);
     const m1 = await state(); await settle(8000); const b1 = await state();
     if (diff(a1, b1) !== 1) problems.push(`su telefono uno swipe a sinistra sulla galleria non porta alla foto dopo (da ${a1.cur + 1} a ${b1.cur + 1})`);
     if (Math.abs(m1.y - a1.y) > 2 || Math.abs(b1.y - a1.y) > 2) problems.push(`su telefono uno swipe orizzontale ha fatto scorrere anche la pagina (da ${Math.round(a1.y)} a ${Math.round(b1.y)} px)`);
     rows.push(`sinistra: foto ${a1.cur + 1}→${b1.cur + 1}`);
     // 2) swipe a destra: una foto indietro
-    await hold(); w = await where(); const a2 = await state(); await swipe(w.cx - 110, w.y, w.cx + 110, w.y + 5); await settle(8000); const b2 = await state();
+    await hold(); w = await where(); const a2 = await state(); await swipe(w.cx - 130, w.y, w.cx + 130, w.y + 5); await settle(8000); const b2 = await state();
     if (diff(a2, b2) !== -1) problems.push(`su telefono uno swipe a destra sulla galleria non porta alla foto prima (da ${a2.cur + 1} a ${b2.cur + 1})`);
     if (Math.abs(b2.y - a2.y) > 2) problems.push(`su telefono uno swipe orizzontale ha fatto scorrere anche la pagina (da ${Math.round(a2.y)} a ${Math.round(b2.y)} px)`);
     rows.push(`destra: foto ${a2.cur + 1}→${b2.cur + 1}`);
@@ -1447,6 +1545,25 @@ async function checkPhoneSwipe(context, base) {
     if (diff(a3, b3) !== 0) problems.push(`su telefono un gesto più verticale che orizzontale ha cambiato foto (da ${a3.cur + 1} a ${b3.cur + 1})`);
     if (Math.abs(b3.y - a3.y) < 20) problems.push(`su telefono un gesto obliquo sulla galleria non ha fatto scorrere la pagina (${Math.round(a3.y)} → ${Math.round(b3.y)} px)`);
     rows.push(`obliquo: foto ${a3.cur + 1}→${b3.cur + 1}, pagina ${Math.round(a3.y)}→${Math.round(b3.y)} px`);
+    // 3b) il pollice comanda: trascinando senza staccare la foto va quanto il dito (8 passi da 15 px; i primi 15 sono la soglia del gesto), e a dito fermo prima di staccarsi, con
+    //     meno di metà strada, torna sulla foto di prima, al centro e senza copie nel binario
+    await hold(); w = await where(); const a5 = await state();
+    T0 = Date.now() / 1000; await touchT('touchStart', w.cx + 100, w.y, 0);
+    for (let i = 1; i <= 8; i++) { await touchT('touchMove', w.cx + 100 - 15 * i, w.y, 37 * i); await page.waitForTimeout(35); }
+    await page.waitForTimeout(100); const mid5 = await state(); const followed = Math.abs(mid5.pos - a5.pos) * mid5.tw;
+    await touchT('touchEnd', w.cx - 20, w.y, 700); await settle(8000); const b5 = await state();
+    if (Math.abs(followed - 105) > 6) problems.push(`su telefono, trascinando la galleria di 120 px (15 di soglia) la foto si è mossa di ${followed.toFixed(1)} px invece di circa 105: non segue il dito`);
+    if (Math.abs(mid5.y - a5.y) > 2) problems.push(`su telefono, trascinando la galleria la pagina si è mossa (da ${Math.round(a5.y)} a ${Math.round(mid5.y)} px)`);
+    if (diff(a5, b5) !== 0) problems.push(`su telefono, un trascinamento lento di meno di metà strada, con il dito fermo prima di staccarsi, ha cambiato foto (da ${a5.cur + 1} a ${b5.cur + 1})`);
+    if (Math.abs(b5.pos - Math.round(b5.pos)) > 0.002 || b5.clones !== 0) problems.push(`su telefono, dopo un trascinamento lento la galleria non si ferma al centro di una foto (posizione ${b5.pos.toFixed(3)}, copie nel binario ${b5.clones})`);
+    rows.push(`segue il dito: ${followed.toFixed(0)} px su 105, rilascio lento: torna alla foto ${b5.cur + 1}`);
+    // 3c) un colpo fortissimo (340 px in 35 ms: senza tetto sarebbero 6 foto) salta più foto, non oltre il tetto (4), e si ferma al centro
+    await hold(); w = await where(); const a6 = await state(); await swipeT(w.cx + 170, w.y, w.cx - 170, w.y, 35); await page.waitForTimeout(300); await settle(8000); const b6 = await state();
+    const skipped = diff(a6, b6);
+    if (skipped < 2 || skipped > 4) problems.push(`su telefono, un colpo fortissimo (340 px in 35 ms) ha fatto scorrere ${skipped} foto (da ${a6.cur + 1} a ${b6.cur + 1}): ne devono essere da 2 a 4`);
+    if (Math.abs(b6.pos - Math.round(b6.pos)) > 0.002 || b6.clones !== 0) problems.push(`su telefono, dopo un colpo deciso la galleria non si ferma al centro di una foto (posizione ${b6.pos.toFixed(3)}, copie nel binario ${b6.clones})`);
+    if (Math.abs(b6.y - a6.y) > 2) problems.push(`su telefono, un colpo deciso ha fatto scorrere anche la pagina (da ${Math.round(a6.y)} a ${Math.round(b6.y)} px)`);
+    rows.push(`colpo fortissimo: ${skipped} foto (tetto 4), ferma al centro`);
     // 4) dopo i gesti la galleria riprende da sola. Il mouse non si tocca: la pausa del tocco (touchstart) si toglie con la fine del tocco (touchend); se restasse
     //    attaccata, qui la galleria non si muoverebbe più (un mouseleave la toglierebbe, e la prova non vedrebbe niente)
     const a4 = await state(); let resumed = false;
@@ -1630,7 +1747,7 @@ async function runEngine(engine, base, origin, routes) {
       if (route === NOCUT_ROUTE) { r.problems.push(...await checkPhotoNotCut(context, base)); r.problems.push(...await checkCaptionWeight(context, base)); }
       if (route === ABOUT_ROUTE) { r.problems.push(...await checkAboutText(context, base)); r.problems.push(...await checkGalleryTextZoom(context, base)); }
       if (route === ARCHIVE_ROUTE) r.problems.push(...await checkArchiveArrows(context, base));
-      if (route === REACH_ROUTE) { r.problems.push(...await checkReachBottom(context, base)); r.problems.push(...await checkFitToWindow(context, base)); r.problems.push(...await checkCanvasColour(context, base)); r.problems.push(...await checkPhoneSwipe(context, base)); }
+      if (route === REACH_ROUTE) { r.problems.push(...await checkReachBottom(context, base)); r.problems.push(...await checkFitToWindow(context, base)); r.problems.push(...await checkCanvasColour(context, base)); r.problems.push(...await checkPhoneSwipe(context, base)); r.problems.push(...await checkFingerSwipe(context, base)); }
       if (route === PHONE_BOTTOM_ROUTE) r.problems.push(...await checkPhoneBottom(context, base));
       results.push({ engine, profile: profileName, route, problems: r.problems, metrics: r.metrics, shot: withShot && fs.existsSync(shotPath) ? shotPath : null });
     }
