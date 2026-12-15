@@ -209,6 +209,9 @@
         ? `Pagina bloccata (telefono), ultimi gesti (${locks.length}): ` + locks.slice(-8).reverse().map((g) => `${g.claimed ? "PRESO" : "lasciato al browser"}: ${g.why}${g.from !== undefined ? ` (da ${g.from} a ${g.to} px)` : ""}${g.dy !== undefined ? ` [dito ${g.dx > 0 ? "+" : ""}${g.dx}, ${g.dy > 0 ? "+" : ""}${g.dy} px]` : ""}`).join(" | ")
         : "Pagina bloccata (telefono): nessun gesto da quando la pagina è aperta (se hai toccato la galleria da un telefono e qui non c'è niente, la pagina non ha il codice nuovo: ricaricare)");
     }
+    // Lo scivolamento della pagina (15 dicembre, sera): quanto è durato l'ultimo (parte piano e frena piano; da 0,45 a 1,15 s secondo la strada), per tarare la velocità dal telefono vero
+    const glide = window.__lastGlide;
+    if (glide) lines.push(`Ultimo scivolamento della pagina (telefono): ${glide.ms} ms, da ${glide.from} a ${glide.to} px (${glide.kind === "top" ? "in alto" : glide.kind === "bottom" ? "in fondo" : "a un punto"})${/[?&]glide=/.test(location.search) ? " — velocità scelta nell'indirizzo (?glide=lento o ?glide=veloce)" : ""}`);
     // Il pollice che comanda (dal 13 dicembre): gli ultimi gesti sulle gallerie, per tarare la velocità dal telefono vero
     const finger = window.__fingerLog;
     if (Array.isArray(finger)) {

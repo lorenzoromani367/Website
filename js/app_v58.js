@@ -153,7 +153,7 @@ function showPageNotice(text, { onClick = null, seconds = 12 } = {}) {
 // Quale versione del codice sta girando nel browser? Dopo un «Pull origin» il browser a volte tiene la vecchia, e da fuori non si vede. Sul tuo
 // computer (localhost, o la tua rete di casa) il titolo della scheda finisce col nome della versione, e il contatore di fluidità lo scrive nel
 // rapporto. Chi visita il sito pubblicato non vede niente. Va cambiato a mano a ogni modifica che si vuole poter riconoscere.
-const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni + pagina bloccata";
+const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni + pagina bloccata + scivolamento dolce";
 window.SITE_BUILD = SITE_BUILD;
 if (IS_AT_HOME) document.title = `${document.title} · ${SITE_BUILD}`;
 
@@ -589,8 +589,15 @@ const PAGE_SNAP = true;          // false: la pagina si ferma dove capita (com'e
 const SNAP_COMMIT_PX = 24;       // di quanto deve essere scesa (o salita) la pagina in un gesto perché si agganci in fondo (o in alto); di meno: torna dov'era
 const SNAP_TOL_PX = 6;           // entro tanti px da uno dei due punti la pagina ci è già
 const SNAP_QUIET_MS = 110;       // dito alzato e pagina ferma da tanto: lo scorrimento è finito (la spinta del browser, finché dura, manda movimenti di continuo)
-const SNAP_MS_MIN = 300;         // durata dello scivolamento verso il punto: da 300 a 560 ms, secondo la strada
-const SNAP_MS_MAX = 560;
+// Lo scivolamento della pagina verso il punto (in alto o in fondo). 15 dicembre, sera, dal telefono vero: «va velocissimo, troppo veloce… una velocità ragionevole». Prima durava 0,3-0,56 s con una
+// frenata cubica che parte alla massima velocità (su 505 px: 0,42 s, fino a 3 px al ms, il 63 % della strada nei primi 100 ms). Ora parte da ferma, accelera piano e frena piano (coseno: la
+// velocità massima, a metà strada, è 1,57 volte la media) e dura di più: 400 ms + 0,95 ms per ogni px (505 px: 0,88 s, al massimo 0,9 px al ms), da 0,45 a 1,15 s.
+const SNAP_MS_MIN = 450;
+const SNAP_MS_MAX = 1150;
+const SNAP_MS_BASE = 400;
+const SNAP_MS_PER_PX = 0.95;
+// Per confrontare dal telefono senza aspettare una nuova versione: ?glide=lento (una volta e mezza più lungo) o ?glide=veloce (0,6 volte) nell'indirizzo
+const GLIDE_SCALE = /[?&]glide=lento(&|$)/.test(location.search) ? 1.5 : /[?&]glide=veloce(&|$)/.test(location.search) ? 0.6 : 1;
 const PAGE_SNAP_ON = PAGE_SNAP && !/[?&]snap=off(&|$)/.test(location.search);
 // Telefono, pagina BLOCCATA (15 dicembre, sera: «deve essere bloccato lì il telefono… se scorro in verticale deve portarmi direttamente in alto»). Un dito che si muove in verticale NON fa
 // scorrere la pagina da sola (il browser non la muove: touchmove annullato): appena il gesto è riconosciuto la pagina va dritta all'altro punto (in alto o in fondo) e ci si ferma.
@@ -5898,7 +5905,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
      Richiesta del proprietario: «quando vado in basso sulla galleria il cellulare si blocca sulle foto e posso scorrere in orizzontale; se invece scorro in verticale torno sopra
      sul testo. Adesso è un ibrido: posso rimanere a metà foto, mentre la foto si deve agganciare sempre in fondo». Sul telefono (finestra stretta) la pagina di una galleria si ferma
      solo in due punti: IN ALTO (l'inizio del testo) e IN FONDO (la foto intera, con la barra coi numeri in basso: la galleria resta ancorata lì, vedi followPhoneBottom). Quando uno
-     scorrimento col dito finisce (dito alzato, e la spinta del browser esaurita) in un punto di mezzo, la pagina scivola (0,3-0,56 s) dove stava andando: se in tutto il gesto è
+     scorrimento col dito finisce (dito alzato, e la spinta del browser esaurita) in un punto di mezzo, la pagina scivola (da 0,45 a 1,15 s, vedi SNAP_MS_*) dove stava andando: se in tutto il gesto è
      scesa di almeno SNAP_COMMIT_PX va in fondo, se è salita va in alto, se si è mossa di meno torna dov'era. Non interviene col dito giù né durante la spinta; un tocco nuovo ferma lo
      scivolamento. Solo se il dito si è mosso davvero in verticale (almeno 10 px) E la pagina ha scorso (uno swipe delle foto, un tocco, il trascinamento del testo non la toccano),
      non in modifica, non con una foto ingrandita o la pagina ingrandita a due dita. Un cambio di altezza del riquadro (le foto hanno altezze diverse: con la pagina in fondo,
@@ -5928,20 +5935,29 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
   // Il punto in fondo: dove la pagina finisce, ma non oltre quello in cui la cima della foto arriverebbe sopra FRAME_TOP_MARGIN (foto molto alta su uno schermo basso).
   const snapBottomStop = () => Math.max(0, Math.min(pageMaxScroll(), phoneFollowLimit()));
   function cancelSnapGlide() { snapGliding = false; snapTarget = null; cancelAnimationFrame(snapRaf); }
+  // Lo scivolamento: parte da ferma, accelera piano e frena piano (coseno), per SNAP_MS_BASE + SNAP_MS_PER_PX ms ogni px (vedi le costanti). Il punto «in fondo» non è un numero fisso ma si
+  // ricalcola a ogni fotogramma (snapBottomStop): se mentre la pagina scivola la foto cambia da sola e cambia altezza, la pagina arriva comunque in fondo, e nell'ultimo fotogramma
+  // va oltre il fondo e lascia al browser l'ultimo punto possibile (come l'inquadratura di serie: anche mezzo pixel su retina), così resta ancorata lì.
   function glideSnap(target) {
     cancelSnapGlide();
     const from = window.scrollY;
-    const dist = target - from;
+    const kind = target <= 0.5 ? "top" : Math.abs(target - snapBottomStop()) <= 1 ? "bottom" : "point";
+    const destNow = () => (kind === "top" ? 0 : kind === "bottom" ? snapBottomStop() : target);
+    const dist = destNow() - from;
     if (Math.abs(dist) < 1) return;
-    if (prefersReducedMotion()) { setPageScroll(target); return; }
-    const ms = Math.min(SNAP_MS_MAX, Math.max(SNAP_MS_MIN, 260 + Math.abs(dist) * 0.4));
+    if (prefersReducedMotion()) { setPageScroll(destNow()); return; }
+    const ms = Math.min(SNAP_MS_MAX, Math.max(SNAP_MS_MIN, SNAP_MS_BASE + Math.abs(dist) * SNAP_MS_PER_PX)) * GLIDE_SCALE;
     const t0 = performance.now();
     snapGliding = true;
-    snapTarget = target;
+    snapTarget = destNow();
+    window.__lastGlide = { at: Date.now(), kind, from: Math.round(from), to: Math.round(snapTarget), ms: Math.round(ms) }; // (per le prove automatiche e il rapporto del contatore)
     const step = (now) => {
       if (!snapGliding) return;
       const p = Math.min(1, (now - t0) / ms);
-      setPageScroll(p >= 1 ? target : from + dist * (1 - Math.pow(1 - p, 3))); // frena piano
+      const dest = destNow();
+      snapTarget = dest;
+      if (p >= 1) setPageScroll(kind === "bottom" && dest >= pageMaxScroll() - 0.5 ? pageMaxScroll() + 1000 : dest);
+      else setPageScroll(from + (dest - from) * ((1 - Math.cos(Math.PI * p)) / 2)); // parte piano e frena piano
       if (p < 1) snapRaf = requestAnimationFrame(step); else { snapGliding = false; snapTarget = null; }
     };
     snapRaf = requestAnimationFrame(step);
