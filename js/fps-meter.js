@@ -175,7 +175,7 @@
   };
   const holdLines = (limit) => {
     const log = window.__framingLog;
-    const conditions = `riduci movimento: ${media("(prefers-reduced-motion: reduce)") ? "SÌ (non cambia la discesa accompagnata)" : "no"} · schermo tattile: ${media("(pointer: coarse)") ? "SÌ" : "no"} · modalità modifica: ${document.body.classList.contains("edit-mode") ? "SÌ" : "no"}`;
+    const conditions = `riduci movimento: ${media("(prefers-reduced-motion: reduce)") ? "SÌ (non cambia la discesa accompagnata; la pagina bloccata del telefono scivola lo stesso)" : "no"} · schermo tattile: ${media("(pointer: coarse)") ? "SÌ" : "no"} · modalità modifica: ${document.body.classList.contains("edit-mode") ? "SÌ" : "no"}`;
     if (!Array.isArray(log)) return ["Barra ferma: questa pagina non ha il codice nuovo (ricaricare con Cmd+Maiusc+R)", conditions];
     // Accompagnamento verso il fondo (assistState in app_v58.js): attivo adesso, o cosa lo ferma
     const assist = typeof window.__assistState === "function" ? window.__assistState() : null;
@@ -209,6 +209,11 @@
         ? `Pagina bloccata (telefono), ultimi gesti (${locks.length}): ` + locks.slice(-8).reverse().map((g) => `${g.claimed ? "PRESO" : "lasciato al browser"}: ${g.why}${g.from !== undefined ? ` (da ${g.from} a ${g.to} px)` : ""}${g.dy !== undefined ? ` [dito ${g.dx > 0 ? "+" : ""}${g.dx}, ${g.dy > 0 ? "+" : ""}${g.dy} px]` : ""}`).join(" | ")
         : "Pagina bloccata (telefono): nessun gesto da quando la pagina è aperta (se hai toccato la galleria da un telefono e qui non c'è niente, la pagina non ha il codice nuovo: ricaricare)");
     }
+    // Il controllo della versione (tornando nella scheda): cosa ha trovato l'ultima volta (app_v58.js, «Una scheda rimasta aperta»)
+    const fresh = window.__freshLog;
+    lines.push(fresh
+      ? `Ultimo controllo della versione (${fresh.how}, ${Math.max(0, Math.round((Date.now() - fresh.at) / 1000))} s fa): la pagina aperta è ${String(fresh.mine).slice(0, 7)}, il sito ha ${fresh.seen ? String(fresh.seen).slice(0, 7) : "?"}: ${fresh.did || "in corso"}`
+      : "Controllo della versione: non ancora fatto (si fa tornando nella scheda dopo almeno 20 s; sul computer di casa non c'è)");
     // Lo scivolamento della pagina (15 dicembre, sera): quanto è durato l'ultimo (parte piano e frena piano; da 0,45 a 1,15 s secondo la strada), per tarare la velocità dal telefono vero
     const glide = window.__lastGlide;
     if (glide) lines.push(`Ultimo scivolamento della pagina (telefono): ${glide.ms} ms, da ${glide.from} a ${glide.to} px (${glide.kind === "top" ? "in alto" : glide.kind === "bottom" ? "in fondo" : "a un punto"})${/[?&]glide=/.test(location.search) ? " — velocità scelta nell'indirizzo (?glide=lento o ?glide=veloce)" : ""}`);

@@ -50,7 +50,8 @@
          galleria ha due sole posizioni, in alto (l'inizio del testo) e in fondo (la foto intera con la barra in basso): uno scorrimento col dito che finisce a metà scivola in
          fondo se la pagina è scesa, in alto se è salita (checkPageSnap: i tre motori con tocchi e scorrimenti scritti nella prova, Chromium anche con il tocco vero); e dalla sera
          del 15 dicembre la pagina è BLOCCATA: il primo movimento in verticale del dito viene annullato (il browser non scorre) e la pagina va da sola, a dito ancora giù, all'altro punto
-         (checkPageSnap, «[pagina bloccata]»: i tre motori con eventi touch annullabili, Chromium anche col dito vero; e lo scivolamento piano: dura 0,6-1,3 s, al massimo 1,6 px al ms, niente scatto nei primi 100 ms, arriva in fondo anche se la foto cambia);
+         (checkPageSnap, «[pagina bloccata]»: i tre motori con eventi touch annullabili, Chromium anche col dito vero; e lo scivolamento piano: dura 0,6-1,3 s, al massimo 1,6 px al ms, niente scatto nei primi 100 ms, arriva in fondo anche se la foto cambia, e anche con «riduci movimento» attivo: «[riduci movimento]»); una scheda rimasta aperta con la versione vecchia si ricarica da sola quando ci si torna, una volta
+         per versione e mai in modifica (checkStaleTab, «[scheda vecchia]»: i tre motori, sito e ricaricamento finti);
        - Home (dal 24 novembre): «core archive» ha la freccia «→» dopo il nome (nel CSS, il testo del collegamento resta «core archive»), sta su una riga,
          ha un po' di spazio sotto e NESSUNA riga orizzontale (scelta del proprietario: idea B dello schizzo, senza la riga);
        - pagina About: i paragrafi mostrati sono quelli di testi/about.txt (dal 19 novembre il sito legge quel file; prima mostrava una copia in
@@ -1584,6 +1585,35 @@ async function checkPageSnap(context, base) {
       lockRows.push(`in su dal fondo: pagina ${Math.round(dBotUp.y)}/${Math.round(blb)}, annullati ${prevBotUp.filter(Boolean).length}/${prevBotUp.length}`);
       real = ` · scivolamento col dito vero: ${glideLine(pfReal)} · dito vero: in su ${Math.round(t1.y)}/${Math.round(b1)}, in giù ${Math.round(t2.y)}, colpo in su ${Math.round(t3.y)}, colpo in giù ${Math.round(t4.y)}; tre swipe delle foto in fondo: ${rows.join(' ')} · bloccata, dito vero: ${lockRows.join('; ')}`;
     }
+    // «Riduci movimento» (iPhone: Accessibilità → Movimento): la pagina scivola lo stesso. Prima il blocco saltava di colpo in fondo (glideSnap usciva con un salto) e cambiare i tempi non
+    // cambiava niente: «è identico a prima». Dall'alto, il dito in su: dopo ~150 ms la pagina è ancora per strada, lo scivolamento dura come sempre e alla fine è in fondo.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const reduced = await page.evaluate(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const max = () => document.documentElement.scrollHeight - innerHeight;
+      const bottomNow = () => { const vpR = document.querySelector('.photo-viewport').getBoundingClientRect(); const f = [...document.querySelector('.photo-track').children].find((x) => Math.abs(x.getBoundingClientRect().left - vpR.left) < 2); const img = f && f.querySelector('img'); const top = img ? img.getBoundingClientRect().top : -1; return Math.max(0, Math.min(max(), top < 0 ? Infinity : top + window.scrollY - 24)); };
+      const mk = (type, touches, cancelable) => { const ev = new Event(type, { bubbles: true, cancelable }); ev.touches = touches; return ev; };
+      const fingers = (n, x, y) => Array.from({ length: n }, (_, i) => ({ clientX: x + i * 30, clientY: y }));
+      if (max() < 200) return { skipped: true };
+      window.scrollTo(0, 0); await sleep(500);
+      const body = document.body; const t0 = Date.now();
+      const flag = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      body.dispatchEvent(mk('touchstart', fingers(1, 200, 600), false));
+      for (let i = 1; i <= 3; i++) { body.dispatchEvent(mk('touchmove', fingers(1, 200, 600 - 12 * i), true)); await sleep(16); }
+      await sleep(100);
+      const early = window.scrollY; const bottom = bottomNow(); const lg = window.__lastGlide && window.__lastGlide.at >= t0 ? window.__lastGlide : null;
+      await sleep(lg ? Math.max(0, lg.at + lg.ms + 200 - Date.now()) : 1500);
+      const end = window.scrollY;
+      body.dispatchEvent(mk('touchend', [], false)); await sleep(200);
+      const bottomEnd = bottomNow();
+      const ok = flag && !!lg && lg.ms >= 600 && early > 0 && early < bottom - 20 && Math.abs(end - bottomEnd) <= 2;
+      return { ok, detail: `con «riduci movimento» (${flag ? 'attivo' : 'NON attivo nel browser'}): dopo 150 ms la pagina è a ${early.toFixed(0)} px su ${bottom.toFixed(0)}, scivolamento ${lg ? lg.ms + ' ms' : 'mai partito'}, alla fine ${end.toFixed(0)}/${bottomEnd.toFixed(0)}` };
+    });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    if (!reduced.skipped) {
+      if (!reduced.ok) problems.push(`su telefono, pagina bloccata: con «riduci movimento» la pagina non scivola (salta di colpo o non arriva in fondo): ${reduced.detail}`);
+      console.log(`  [riduci movimento] ${context.__engine} telefono: ${reduced.detail}: ${reduced.ok ? 'ok' : 'PROBLEMI'}`);
+    }
     // La foto cambia mentre la pagina scivola (la galleria avanza da sola, un tasto): il fondo non è un numero fisso, si ricalcola a ogni fotogramma, e la pagina arriva al fondo di adesso (col dito
     // ancora giù: il resto lo fa followPhoneBottom, ma non col dito giù). Si misura subito dopo la fine dello scivolamento. Va per ultima: il cambio di foto lascia 6 s di scorrimento in corso
     // (il browser, con la pagina occupata, può non aspettare il sito per cominciare a scorrere: uno scatto di 54 px a metà prova fece rosso il gesto col dito vero che seguiva).
@@ -1617,6 +1647,60 @@ async function checkPageSnap(context, base) {
     console.log(`  [pagina a due posizioni] ${context.__engine} telefono: ${out.res.length} prove, ${out.res.filter((r) => r.ok).length} ok${real}${problems.length ? ': PROBLEMI' : ': ok'}`);
   } catch (e) {
     problems.push(`prova della pagina a due posizioni non riuscita (${context.__engine}): ${String(e.message).split('\n')[0]}`);
+  }
+  await page.close();
+  return problems;
+}
+
+// Una scheda rimasta aperta con la versione vecchia (15 dicembre, sera: «è identico a prima»). Tornando nella scheda dopo almeno 20 s la pagina chiede il suo ingresso al sito (senza cache) e, se
+// il nome della versione è un altro, si ricarica: una volta sola per versione, mai in modifica, niente senza rete (app_v58.js, «Una scheda rimasta aperta»). Qui il sito che risponde (fetch) e il
+// ricaricamento (window.__reloadPage) sono finti e il tempo passa a salti (Date.now spostato): si prova la logica nei tre motori, senza toccare niente di vero. Un sito non pubblicato (versione
+// «dev») non fa il controllo: la riga lo dice.
+async function checkStaleTab(context, base) {
+  const problems = [];
+  if (context.__profile !== 'telefono') return problems;
+  const page = await context.newPage();
+  try {
+    await page.goto(`${base}/${LIVE_URL ? '' : '?visitor'}${SWIPE_ROUTE}`, { waitUntil: 'load', timeout: 45000 });
+    await page.waitForSelector('.photo-track > figure.photo', { state: 'attached', timeout: 20000 });
+    const out = await page.evaluate(async () => {
+      const mine = String(window.SITE_VERSION || 'dev');
+      if (!/^[0-9a-f]{6,40}$/.test(mine)) return { skipped: true, mine };
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const realFetch = window.fetch; const realNow = Date.now; let skew = 0;
+      let fetched = 0; let reloads = 0; let answer = mine; let broken = false;
+      Date.now = () => realNow.call(Date) + skew;
+      window.fetch = async () => { fetched++; if (broken) throw new TypeError('senza rete'); return { ok: true, text: async () => `<!doctype html><script>window.SITE_VERSION = "${answer}";</script>` }; };
+      window.__reloadPage = () => { reloads++; };
+      const hide = (hidden) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden }); document.dispatchEvent(new Event('visibilitychange')); };
+      const away = async (ms) => { hide(true); skew += ms; hide(false); await sleep(150); };
+      const rows = [];
+      const step = (what, wantFetched, wantReloads) => rows.push({ what, ok: fetched === wantFetched && reloads === wantReloads, got: `${fetched} richieste e ${reloads} ricaricamenti, attesi ${wantFetched} e ${wantReloads}` });
+      try {
+        sessionStorage.removeItem('SITE_RELOADED_FOR');
+        await away(30000); step('30 s fuori e la stessa versione: nessun ricaricamento', 1, 0);
+        answer = 'abcdef12';
+        await away(5000); step('5 s fuori: nessun controllo', 1, 0);
+        document.body.classList.add('edit-mode'); await away(30000); document.body.classList.remove('edit-mode'); step('in modifica: nessun ricaricamento', 2, 0);
+        broken = true; await away(30000); broken = false; step('senza rete: nessun ricaricamento e nessun errore', 3, 0);
+        await away(30000); step('30 s fuori e una versione nuova: ricarica', 4, 1);
+        await away(30000); step('ancora la stessa versione nuova: una volta sola', 5, 1);
+        answer = 'beef0001'; window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true })); await sleep(150); step('scheda rimessa a posto dal browser e un\'altra versione nuova: ricarica', 6, 2);
+      } finally {
+        window.fetch = realFetch; Date.now = realNow; delete document.hidden; delete window.__reloadPage;
+        try { sessionStorage.removeItem('SITE_RELOADED_FOR'); } catch (e) { /* niente */ }
+      }
+      return { skipped: false, rows };
+    });
+    if (out.skipped) {
+      console.log(`  [scheda vecchia] ${context.__engine} telefono: non provata (la versione del sito è «${out.mine}»: senza versione pubblicata non c'è niente da controllare): ok`);
+    } else {
+      const bad = out.rows.filter((r) => !r.ok);
+      for (const r of bad) problems.push(`su telefono, scheda rimasta aperta con la versione vecchia: ${r.what}: ${r.got}`);
+      console.log(`  [scheda vecchia] ${context.__engine} telefono: ${out.rows.length} prove, ${out.rows.length - bad.length} ok${bad.length ? ': ' + bad.map((r) => r.what).join('; ') + ': PROBLEMI' : ': ok'}`);
+    }
+  } catch (e) {
+    problems.push(`prova della scheda vecchia non riuscita (${context.__engine}): ${String(e.message).split('\n')[0]}`);
   }
   await page.close();
   return problems;
@@ -1992,7 +2076,7 @@ async function runEngine(engine, base, origin, routes) {
       if (route === NOCUT_ROUTE) { r.problems.push(...await checkPhotoNotCut(context, base)); r.problems.push(...await checkCaptionWeight(context, base)); }
       if (route === ABOUT_ROUTE) { r.problems.push(...await checkAboutText(context, base)); r.problems.push(...await checkGalleryTextZoom(context, base)); }
       if (route === ARCHIVE_ROUTE) r.problems.push(...await checkArchiveArrows(context, base));
-      if (route === REACH_ROUTE) { r.problems.push(...await checkReachBottom(context, base)); r.problems.push(...await checkFitToWindow(context, base)); r.problems.push(...await checkCanvasColour(context, base)); r.problems.push(...await checkPhoneSwipe(context, base)); r.problems.push(...await checkFingerSwipe(context, base)); r.problems.push(...await checkPageSnap(context, base)); }
+      if (route === REACH_ROUTE) { r.problems.push(...await checkReachBottom(context, base)); r.problems.push(...await checkFitToWindow(context, base)); r.problems.push(...await checkCanvasColour(context, base)); r.problems.push(...await checkPhoneSwipe(context, base)); r.problems.push(...await checkFingerSwipe(context, base)); r.problems.push(...await checkPageSnap(context, base)); r.problems.push(...await checkStaleTab(context, base)); }
       if (route === PHONE_BOTTOM_ROUTE) r.problems.push(...await checkPhoneBottom(context, base));
       results.push({ engine, profile: profileName, route, problems: r.problems, metrics: r.metrics, shot: withShot && fs.existsSync(shotPath) ? shotPath : null });
     }

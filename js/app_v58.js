@@ -153,9 +153,53 @@ function showPageNotice(text, { onClick = null, seconds = 12 } = {}) {
 // Quale versione del codice sta girando nel browser? Dopo un «Pull origin» il browser a volte tiene la vecchia, e da fuori non si vede. Sul tuo
 // computer (localhost, o la tua rete di casa) il titolo della scheda finisce col nome della versione, e il contatore di fluidità lo scrive nel
 // rapporto. Chi visita il sito pubblicato non vede niente. Va cambiato a mano a ogni modifica che si vuole poter riconoscere.
-const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni + pagina bloccata + scivolamento dolce";
+const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni + pagina bloccata + scivolamento dolce + scorre anche con riduci movimento + scheda che si aggiorna";
 window.SITE_BUILD = SITE_BUILD;
 if (IS_AT_HOME) document.title = `${document.title} · ${SITE_BUILD}`;
+
+// Una scheda rimasta aperta con la versione vecchia (15 dicembre, sera: sul telefono «è identico a prima»; su iPhone Safari non ricarica da solo la pagina quando ci si torna, e la vecchia può
+// restare lì per giorni). Tornando nella scheda dopo almeno 20 s (o rimessa a posto dalla memoria del browser) la pagina chiede il suo ingresso al sito, senza cache, e se il nome della versione
+// è un altro si ricarica: una volta sola per versione (sessionStorage: niente giri a vuoto se il sito risponde ancora la vecchia), mai in modifica. Nessun effetto sul tuo computer di casa
+// (la versione è «dev»), senza rete, o se la risposta non ha un nome di versione. window.__freshLog: l'ultimo controllo, per il rapporto del contatore di fluidità.
+(() => {
+  const mine = String(window.SITE_VERSION || "dev");
+  if (!/^[0-9a-f]{6,40}$/.test(mine)) return;
+  const AWAY_MS = 20000;
+  let hiddenAt = document.hidden ? Date.now() : 0;
+  let busy = false;
+  async function look(how) {
+    if (busy) return;
+    busy = true;
+    const log = { at: Date.now(), how, mine, seen: null, did: "" };
+    window.__freshLog = log;
+    try {
+      const res = await fetch(`${location.pathname}?v=${Date.now()}`, { cache: "no-store", credentials: "omit" });
+      if (!res.ok) { log.did = `il sito ha risposto ${res.status}: niente`; return; }
+      const m = /SITE_VERSION\s*=\s*"([0-9a-f]{6,40})"/.exec(await res.text());
+      log.seen = m ? m[1] : null;
+      if (!m) { log.did = "nessun nome di versione nella risposta: niente"; return; }
+      if (m[1] === mine) { log.did = "stessa versione: niente"; return; }
+      let done = null;
+      try { done = sessionStorage.getItem("SITE_RELOADED_FOR"); } catch (e) { /* (senza memoria della scheda: si ricarica comunque, ma una volta per controllo) */ }
+      if (done === m[1]) { log.did = "già ricaricata per questa versione: niente"; return; }
+      if (document.hidden || isEditMode()) { log.did = document.hidden ? "scheda nascosta: niente" : "modalità modifica: niente"; return; }
+      try { sessionStorage.setItem("SITE_RELOADED_FOR", m[1]); } catch (e) { /* (idem) */ }
+      log.did = "versione nuova: ricarico";
+      (window.__reloadPage || (() => location.reload()))();
+    } catch (e) {
+      log.did = "senza rete: niente";
+    } finally {
+      busy = false;
+    }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    const away = hiddenAt ? Date.now() - hiddenAt : 0;
+    hiddenAt = 0;
+    if (away >= AWAY_MS) look("tornato nella scheda");
+  });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) look("scheda rimessa a posto dal browser"); });
+})();
 
 // Il sito del tuo computer aperto SENZA pulsanti di modifica (con "?visitor", o da un indirizzo di rete come quello per l'iPhone):
 // il titolo della scheda comincia con "Vista visitatore" e, su un computer, per qualche secondo compare nella pagina un avviso con
@@ -5945,7 +5989,8 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     const destNow = () => (kind === "top" ? 0 : kind === "bottom" ? snapBottomStop() : target);
     const dist = destNow() - from;
     if (Math.abs(dist) < 1) return;
-    if (prefersReducedMotion()) { setPageScroll(destNow()); return; }
+    // (Con «Riduci movimento» attivo — iPhone: Accessibilità → Movimento — la pagina scivola lo stesso. Prima qui saltava di colpo: sul telefono con quell'impostazione il blocco era
+    // «velocissimo» e cambiare i tempi non cambiava niente, «è identico a prima». È lo scorrimento che il blocco ha tolto al dito, non un effetto: un salto sarebbe peggio.)
     const ms = Math.min(SNAP_MS_MAX, Math.max(SNAP_MS_MIN, SNAP_MS_BASE + Math.abs(dist) * SNAP_MS_PER_PX)) * GLIDE_SCALE;
     const t0 = performance.now();
     snapGliding = true;
