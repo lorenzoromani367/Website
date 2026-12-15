@@ -48,7 +48,9 @@
          (1:1), un colpo deciso salta più foto (fino a SWIPE_MAX_SKIP), un trascinamento lento si ferma sulla foto più vicina, sempre al centro, senza copie
          lasciate nel binario (Chromium: tocco vero; i tre motori: eventi del puntatore con i tempi scritti, checkFingerSwipe); dal 15 dicembre, sul telefono, la pagina di una
          galleria ha due sole posizioni, in alto (l'inizio del testo) e in fondo (la foto intera con la barra in basso): uno scorrimento col dito che finisce a metà scivola in
-         fondo se la pagina è scesa, in alto se è salita (checkPageSnap: i tre motori con tocchi e scorrimenti scritti nella prova, Chromium anche con il tocco vero);
+         fondo se la pagina è scesa, in alto se è salita (checkPageSnap: i tre motori con tocchi e scorrimenti scritti nella prova, Chromium anche con il tocco vero); e dalla sera
+         del 15 dicembre la pagina è BLOCCATA: il primo movimento in verticale del dito viene annullato (il browser non scorre) e la pagina va da sola, a dito ancora giù, all'altro punto
+         (checkPageSnap, «[pagina bloccata]»: i tre motori con eventi touch annullabili, Chromium anche col dito vero);
        - Home (dal 24 novembre): «core archive» ha la freccia «→» dopo il nome (nel CSS, il testo del collegamento resta «core archive»), sta su una riga,
          ha un po' di spazio sotto e NESSUNA riga orizzontale (scelta del proprietario: idea B dello schizzo, senza la riga);
        - pagina About: i paragrafi mostrati sono quelli di testi/about.txt (dal 19 novembre il sito legge quel file; prima mostrava una copia in
@@ -1388,6 +1390,8 @@ async function checkPhoneBottom(context, base) {
 // 60 px dal fondo → in alto; un gesto da 12 px (meno di SNAP_COMMIT_PX) → torna dov'era; col dito giù e fermo la pagina resta dov'è, e al rilascio si aggancia; senza un dito che si
 // muove (la pagina spostata dal sito, la rotella) non si aggancia niente; e con le foto: uno swipe orizzontale con la pagina in fondo la lascia in fondo, anche se la foto dopo
 // ha un'altra altezza (senza la regola «gesto delle foto ≠ gesto della pagina» la pagina saltava in alto).
+// Dalla sera del 15 dicembre c'è anche la pagina BLOCCATA (vedi più sotto, «[pagina bloccata]»): i gesti di questa prima parte hanno eventi NON annullabili (come quando il browser ha già
+// cominciato a scorrere da solo), quindi provano l'aggancio a dito alzato, che resta come rete di sicurezza.
 async function checkPageSnap(context, base) {
   const problems = [];
   if (context.__profile !== 'telefono') return problems;
@@ -1437,6 +1441,63 @@ async function checkPageSnap(context, base) {
     });
     if (out.skipped) { console.log(`  [pagina a due posizioni] ${context.__engine} telefono: la pagina si scorre di soli ${Math.round(out.m)} px: non provato`); await page.close(); return problems; }
     out.res.filter((r) => !r.ok).forEach((r) => problems.push(`su telefono, pagina a due posizioni: ${r.name}${r.detail ? ` (${r.detail})` : ''}`));
+    // LA PAGINA BLOCCATA (15 dicembre, sera: «deve essere bloccato lì il telefono… in verticale deve portarmi direttamente in alto»). Nei tre motori, con eventi «touch» che hanno ciò che il sito legge
+    // (touches, bersaglio, annullabile): il primo movimento in verticale del dito viene ANNULLATO (preventDefault: il browser non fa scorrere la pagina) e la pagina va da sola, a dito ancora giù,
+    // all'altro punto; da un punto il dito che non porta da nessuna parte (in giù dall'alto) resta al browser (aggiornare la pagina), quello che non porta da nessuna parte dal fondo (in su) è
+    // annullato (la pagina resta ferma, bloccata); un gesto orizzontale, uno a due dita, uno che parte dal testo scorrevole (gesto suo) o un movimento che il browser ha già cominciato
+    // (touchmove non annullabile) non si toccano; un colpetto sotto LOCK_DECIDE_PX non decide niente; un tocco che ferma lo scivolamento, se non diventa un gesto, lo fa ripartire.
+    const lockOut = await page.evaluate(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const max = () => document.documentElement.scrollHeight - innerHeight;
+      const bottomNow = () => {
+        const tr = document.querySelector('.photo-track'); const vpR = document.querySelector('.photo-viewport').getBoundingClientRect();
+        const fig = [...tr.children].find((f) => Math.abs(f.getBoundingClientRect().left - vpR.left) < 2); const img = fig && fig.querySelector('img'); const top = img ? img.getBoundingClientRect().top : -1;
+        return Math.max(0, Math.min(max(), top < 0 ? Infinity : top + window.scrollY - 24));
+      };
+      const mk = (type, touches, cancelable) => { const ev = new Event(type, { bubbles: true, cancelable }); ev.touches = touches; return ev; };
+      const fingers = (n, x, y) => Array.from({ length: n }, (_, i) => ({ clientX: x + i * 30, clientY: y }));
+      const res = []; const ok = (name, cond, detail) => res.push({ name, ok: Boolean(cond), detail });
+      const put = async (v) => { window.scrollTo(0, v); await sleep(450); };
+      const at = (v, to) => Math.abs(v - to) <= 2;
+      // un gesto: dito giù su "el", cinque movimenti fino a (dx, dy), poi (se "hold") si aspetta con il dito ancora giù; ritorna se i movimenti sono stati annullati e dove sta la pagina
+      const swipe = async (el, dx, dy, { cancelable = true, n = 1, hold = 0, end = true } = {}) => {
+        el.dispatchEvent(mk('touchstart', fingers(n, 200, 600), false));
+        const prevented = [];
+        for (let i = 1; i <= 5; i++) { const ev = mk('touchmove', fingers(n, 200 + (dx * i) / 5, 600 + (dy * i) / 5), cancelable); el.dispatchEvent(ev); prevented.push(ev.defaultPrevented); await sleep(16); }
+        if (hold) await sleep(hold);
+        const during = window.scrollY;
+        if (end) { el.dispatchEvent(mk('touchend', [], false)); await sleep(900); }
+        return { prevented, during, end: window.scrollY };
+      };
+      if (max() < 200) return { skipped: true };
+      const body = document.body; const text = document.querySelector('.description-track');
+      let b = bottomNow(); let r;
+      await put(0); r = await swipe(body, 0, -30, { hold: 900, end: false }); ok('dall\'alto, dito in su di 30 px: movimenti annullati, e a dito ancora giù la pagina è già in fondo', r.prevented.every(Boolean) && at(r.during, bottomNow()), `annullati ${r.prevented.filter(Boolean).length}/5, a dito giù ${r.during.toFixed(0)} (fondo ${bottomNow().toFixed(0)})`);
+      body.dispatchEvent(mk('touchend', [], false)); await sleep(300); ok('lasciato il dito la pagina resta in fondo', at(window.scrollY, bottomNow()), `a ${window.scrollY.toFixed(0)}`);
+      b = bottomNow(); r = await swipe(body, 0, 30, { hold: 900, end: false }); ok('dal fondo, dito in giù di 30 px: annullato, e a dito ancora giù la pagina è già in alto', r.prevented.every(Boolean) && at(r.during, 0), `annullati ${r.prevented.filter(Boolean).length}/5, a dito giù ${r.during.toFixed(0)}`);
+      body.dispatchEvent(mk('touchend', [], false)); await sleep(300);
+      b = bottomNow(); await put(b); r = await swipe(body, 0, -40); ok('dal fondo, dito in su: la pagina resta ferma (bloccata) e il movimento è annullato', r.prevented.every(Boolean) && at(r.end, b), `annullati ${r.prevented.filter(Boolean).length}/5, da ${b.toFixed(0)} a ${r.end.toFixed(0)}`);
+      await put(0); r = await swipe(body, 0, 40); ok('dall\'alto, dito in giù: lasciato al browser (non annullato), la pagina non si muove', !r.prevented.some(Boolean) && at(r.end, 0), `annullati ${r.prevented.filter(Boolean).length}/5, fine ${r.end.toFixed(0)}`);
+      await put(0); r = await swipe(body, -60, -8); ok('gesto più orizzontale che verticale (le foto): non annullato, la pagina non si muove', !r.prevented.some(Boolean) && at(r.end, 0), `annullati ${r.prevented.filter(Boolean).length}/5, fine ${r.end.toFixed(0)}`);
+      await put(0); r = await swipe(body, 0, -40, { n: 2 }); ok('due dita (zoom): non annullato, la pagina non si muove', !r.prevented.some(Boolean) && at(r.end, 0), `annullati ${r.prevented.filter(Boolean).length}/5, fine ${r.end.toFixed(0)}`);
+      if (text) { await put(0); r = await swipe(text, 0, -60); ok('il dito che parte dal testo scorrevole (gesto suo): non annullato, la pagina non si muove', !r.prevented.some(Boolean) && at(r.end, 0), `annullati ${r.prevented.filter(Boolean).length}/5, fine ${r.end.toFixed(0)}`); }
+      await put(0); r = await swipe(body, 0, -40, { cancelable: false }); ok('movimento che il browser ha già cominciato (non annullabile): non si tocca, la pagina non va da sola', !r.prevented.some(Boolean) && at(r.during, 0), `a dito giù ${r.during.toFixed(0)}`);
+      await put(0); r = await swipe(body, 0, -4); ok('un colpetto di 4 px non decide niente', !r.prevented.some(Boolean) && at(r.end, 0), `annullati ${r.prevented.filter(Boolean).length}/5, fine ${r.end.toFixed(0)}`);
+      // un tocco mentre la pagina scivola la ferma, e se è solo un tocco a dito alzato la pagina riparte verso il suo punto
+      await put(0); b = bottomNow();
+      body.dispatchEvent(mk('touchstart', fingers(1, 200, 600), false)); body.dispatchEvent(mk('touchmove', fingers(1, 200, 560), true)); body.dispatchEvent(mk('touchmove', fingers(1, 200, 520), true)); body.dispatchEvent(mk('touchend', [], false));
+      await sleep(180); const flying = window.scrollY;
+      body.dispatchEvent(mk('touchstart', fingers(1, 60, 700), false)); await sleep(150); const stopped = window.scrollY; await sleep(150); const still = window.scrollY;
+      body.dispatchEvent(mk('touchend', [], false)); await sleep(1100);
+      ok('un tocco ferma lo scivolamento, e a dito alzato la pagina riparte e arriva in fondo', flying > 5 && flying < b - 5 && Math.abs(still - stopped) <= 2 && at(window.scrollY, b), `in volo ${flying.toFixed(0)}, ferma ${stopped.toFixed(0)}/${still.toFixed(0)}, alla fine ${window.scrollY.toFixed(0)} (fondo ${b.toFixed(0)})`);
+      const log = (window.__lockLog || []).slice(-12);
+      ok('il registro dei gesti (window.__lockLog) dice cosa ha deciso il sito e perché', log.length >= 5 && log.some((e) => e.claimed && e.why) && log.some((e) => !e.claimed && e.why), `${log.length} voci`);
+      return { res };
+    });
+    if (lockOut.skipped) { /* pagina corta: già detto sopra */ } else {
+      lockOut.res.filter((r) => !r.ok).forEach((r) => problems.push(`su telefono, pagina bloccata: ${r.name}${r.detail ? ` (${r.detail})` : ''}`));
+      console.log(`  [pagina bloccata] ${context.__engine} telefono: ${lockOut.res.length} prove, ${lockOut.res.filter((r) => r.ok).length} ok${lockOut.res.some((r) => !r.ok) ? ': PROBLEMI' : ': ok'}`);
+    }
     let real = '';
     if (context.__engine === 'chromium') {
       // Il tocco vero: il browser scorre la pagina con la sua spinta; ogni gesto parte da una foto (sotto il testo, che il dito trascina)
@@ -1459,7 +1520,32 @@ async function checkPageSnap(context, base) {
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(500);
       const rows = [];
       for (let g = 0; g < 3; g++) { await holdAutoplay(page); T0 = Date.now() / 1000; await touchT('touchStart', 330, 430, 0); for (let i = 1; i <= 8; i++) { await touchT('touchMove', 330 - 33 * i, 432, 14 * i); await page.waitForTimeout(12); } await touchT('touchEnd', 66, 432, 120); await page.waitForTimeout(1600); const e = await yNow(); const bb = await bottomNow(); rows.push(`${Math.round(e.y)}/${Math.round(bb)}`); if (Math.abs(e.y - bb) > 2) problems.push(`su telefono, dopo uno swipe delle foto con la pagina in fondo la pagina non è più in fondo (${Math.round(e.y)}, il fondo è a ${Math.round(bb)})`); }
-      real = ` · dito vero: in su ${Math.round(t1.y)}/${Math.round(b1)}, in giù ${Math.round(t2.y)}, colpo in su ${Math.round(t3.y)}, colpo in giù ${Math.round(t4.y)}; tre swipe delle foto in fondo: ${rows.join(' ')}`;
+      // LA PAGINA BLOCCATA col dito vero: il browser non scorre la pagina da solo (touchmove annullato), la porta lo scivolamento del sito, a dito ancora giù
+      const lockRows = [];
+      await page.evaluate(() => { window.__prevented = []; window.addEventListener('touchmove', (e) => window.__prevented.push(e.defaultPrevented), { passive: true }); });
+      const holdSwipe = async (x, y1, y2, ms, holdMs) => { const steps = Math.max(4, Math.round(ms / 16)); T0 = Date.now() / 1000; await touchT('touchStart', x, y1, 0); for (let i = 1; i <= steps; i++) { await touchT('touchMove', x, y1 + ((y2 - y1) * i) / steps, (ms * i) / steps); await page.waitForTimeout(Math.max(0, ms / steps - 2)); } await page.waitForTimeout(holdMs); const during = await yNow(); await touchT('touchEnd', x, y2, ms + holdMs); return during; };
+      await page.evaluate(() => { window.scrollTo(0, 0); window.__prevented.length = 0; }); await page.waitForTimeout(500); await holdAutoplay(page);
+      const dUp = await holdSwipe(195, 700, 640, 300, 900); const bl = await bottomNow(); const prevUp = await page.evaluate(() => window.__prevented.slice());
+      if (Math.abs(dUp.y - bl) > 2) problems.push(`su telefono, con il dito vero (60 px in su) a dito ancora giù la pagina non è già in fondo: ${Math.round(dUp.y)} (fondo ${Math.round(bl)}): il browser ha scorso da solo o il blocco non ha mosso la pagina`);
+      if (!prevUp.length || prevUp.some((v) => !v)) problems.push(`su telefono, con il dito vero i movimenti in verticale non sono stati annullati tutti (${prevUp.filter(Boolean).length} su ${prevUp.length}): il browser può scorrere la pagina da solo (touchmove di window non annullato)`);
+      lockRows.push(`in su, a dito giù ${Math.round(dUp.y)}/${Math.round(bl)} (annullati ${prevUp.filter(Boolean).length}/${prevUp.length})`);
+      await waitStill(3000); await holdAutoplay(page); await page.evaluate(() => { window.__prevented.length = 0; });
+      const dDown = await holdSwipe(195, 400, 460, 300, 900); const prevDown = await page.evaluate(() => window.__prevented.slice());
+      if (Math.abs(dDown.y) > 2) problems.push(`su telefono, con il dito vero (60 px in giù dal fondo) a dito ancora giù la pagina non è già in alto: ${Math.round(dDown.y)}`);
+      if (!prevDown.length || prevDown.some((v) => !v)) problems.push(`su telefono, con il dito vero i movimenti in giù dal fondo non sono stati annullati tutti (${prevDown.filter(Boolean).length} su ${prevDown.length})`);
+      lockRows.push(`in giù, a dito giù ${Math.round(dDown.y)} (annullati ${prevDown.filter(Boolean).length}/${prevDown.length})`);
+      await waitStill(3000);
+      // dall'alto il dito in giù resta al browser: non annullato, la pagina resta in alto
+      await page.evaluate(() => { window.scrollTo(0, 0); window.__prevented.length = 0; }); await page.waitForTimeout(500); await holdAutoplay(page);
+      const dTopDown = await holdSwipe(195, 650, 760, 300, 300); const prevTopDown = await page.evaluate(() => window.__prevented.slice());
+      if (Math.abs(dTopDown.y) > 2 || prevTopDown.some(Boolean)) problems.push(`su telefono, con il dito vero in giù dall'alto la pagina si è mossa (${Math.round(dTopDown.y)}) o il movimento è stato annullato (${prevTopDown.filter(Boolean).length} su ${prevTopDown.length}): deve restare al browser (tirare giù per aggiornare)`);
+      lockRows.push(`in giù dall'alto: pagina ${Math.round(dTopDown.y)}, annullati ${prevTopDown.filter(Boolean).length}/${prevTopDown.length}`);
+      // dal fondo il dito in su: la pagina resta ferma e i movimenti sono annullati
+      await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight); window.__prevented.length = 0; }); await page.waitForTimeout(600); await holdAutoplay(page);
+      const dBotUp = await holdSwipe(195, 600, 500, 300, 300); const prevBotUp = await page.evaluate(() => window.__prevented.slice()); const blb = await bottomNow();
+      if (Math.abs(dBotUp.y - blb) > 2 || !prevBotUp.length || prevBotUp.some((v) => !v)) problems.push(`su telefono, con il dito vero in su dal fondo la pagina si è mossa (${Math.round(dBotUp.y)}, il fondo è ${Math.round(blb)}) o i movimenti non sono stati annullati (${prevBotUp.filter(Boolean).length} su ${prevBotUp.length})`);
+      lockRows.push(`in su dal fondo: pagina ${Math.round(dBotUp.y)}/${Math.round(blb)}, annullati ${prevBotUp.filter(Boolean).length}/${prevBotUp.length}`);
+      real = ` · dito vero: in su ${Math.round(t1.y)}/${Math.round(b1)}, in giù ${Math.round(t2.y)}, colpo in su ${Math.round(t3.y)}, colpo in giù ${Math.round(t4.y)}; tre swipe delle foto in fondo: ${rows.join(' ')} · bloccata, dito vero: ${lockRows.join('; ')}`;
     }
     console.log(`  [pagina a due posizioni] ${context.__engine} telefono: ${out.res.length} prove, ${out.res.filter((r) => r.ok).length} ok${real}${problems.length ? ': PROBLEMI' : ': ok'}`);
   } catch (e) {

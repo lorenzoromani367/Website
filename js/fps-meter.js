@@ -199,8 +199,15 @@
     const snaps = window.__snapLog;
     if (Array.isArray(snaps)) {
       lines.push(snaps.length
-        ? `Pagina a due posizioni (telefono), ultimi agganci (${snaps.length}): ` + snaps.slice(-6).reverse().map((g) => `partita da ${g.from} px, ferma a ${g.rest} px → ${g.to === 0 ? "in alto" : `in fondo (${g.to} px)`}`).join(" | ")
+        ? `Pagina a due posizioni (telefono), ultimi agganci (${snaps.length}): ` + snaps.slice(-6).reverse().map((g) => `${g.how === "bloccata" ? "bloccata: " : "a dito alzato: "}partita da ${g.from} px, ferma a ${g.rest} px → ${g.to === 0 ? "in alto" : `in fondo (${g.to} px)`}`).join(" | ")
         : "Pagina a due posizioni (telefono): nessun aggancio da quando la pagina è aperta");
+    }
+    // La pagina bloccata (dal 15 dicembre, sera): per ogni gesto in verticale, se l'ha preso il sito o l'ha lasciato al browser, e perché (anche «non attiva: …»: cosa la ferma su questo telefono)
+    const locks = window.__lockLog;
+    if (Array.isArray(locks)) {
+      lines.push(locks.length
+        ? `Pagina bloccata (telefono), ultimi gesti (${locks.length}): ` + locks.slice(-8).reverse().map((g) => `${g.claimed ? "PRESO" : "lasciato al browser"}: ${g.why}${g.from !== undefined ? ` (da ${g.from} a ${g.to} px)` : ""}${g.dy !== undefined ? ` [dito ${g.dx > 0 ? "+" : ""}${g.dx}, ${g.dy > 0 ? "+" : ""}${g.dy} px]` : ""}`).join(" | ")
+        : "Pagina bloccata (telefono): nessun gesto da quando la pagina è aperta (se hai toccato la galleria da un telefono e qui non c'è niente, la pagina non ha il codice nuovo: ricaricare)");
     }
     // Il pollice che comanda (dal 13 dicembre): gli ultimi gesti sulle gallerie, per tarare la velocità dal telefono vero
     const finger = window.__fingerLog;
@@ -241,7 +248,10 @@
   const render = () => {
     if (!textEl) return;
     const s = summary();
+    // La versione del codice che gira in questa pagina (le ultime due voci del nome): da un telefono è il modo più rapido per vedere se ha il codice nuovo
+    const build = String(window.SITE_BUILD || "").split(" + ").slice(-2).join(" + ");
     const rows = [
+      `Versione: ${build || "vecchia (senza nome): ricaricare la pagina"}${window.SITE_VERSION && window.SITE_VERSION !== "dev" ? ` · ${String(window.SITE_VERSION).slice(0, 7)}` : ""}`,
       `Fluidità: ${s.lastSecond} fotogrammi/s (schermo ~${s.hz} Hz)`,
       `Il più lento: ${fmt(s.worst)} negli ultimi 10 s, ${worstEver ? fmt(worstEver.dt) : "-"} in tutto`,
       `Buchi (${Math.round(s.seconds)} s): ${gapCount} · oltre 50 ms: ${gapOver50} · oltre 100 ms: ${gapOver100}`,

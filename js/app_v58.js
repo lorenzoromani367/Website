@@ -153,7 +153,7 @@ function showPageNotice(text, { onClick = null, seconds = 12 } = {}) {
 // Quale versione del codice sta girando nel browser? Dopo un «Pull origin» il browser a volte tiene la vecchia, e da fuori non si vede. Sul tuo
 // computer (localhost, o la tua rete di casa) il titolo della scheda finisce col nome della versione, e il contatore di fluidità lo scrive nel
 // rapporto. Chi visita il sito pubblicato non vede niente. Va cambiato a mano a ogni modifica che si vuole poter riconoscere.
-const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni";
+const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni + pagina bloccata";
 window.SITE_BUILD = SITE_BUILD;
 if (IS_AT_HOME) document.title = `${document.title} · ${SITE_BUILD}`;
 
@@ -592,6 +592,12 @@ const SNAP_QUIET_MS = 110;       // dito alzato e pagina ferma da tanto: lo scor
 const SNAP_MS_MIN = 300;         // durata dello scivolamento verso il punto: da 300 a 560 ms, secondo la strada
 const SNAP_MS_MAX = 560;
 const PAGE_SNAP_ON = PAGE_SNAP && !/[?&]snap=off(&|$)/.test(location.search);
+// Telefono, pagina BLOCCATA (15 dicembre, sera: «deve essere bloccato lì il telefono… se scorro in verticale deve portarmi direttamente in alto»). Un dito che si muove in verticale NON fa
+// scorrere la pagina da sola (il browser non la muove: touchmove annullato): appena il gesto è riconosciuto la pagina va dritta all'altro punto (in alto o in fondo) e ci si ferma.
+// Dove non si può (il browser ha già cominciato a scorrere) resta l'aggancio a dito alzato. Vedi «Telefono: la pagina bloccata» in renderGallery.
+const PAGE_LOCK = true;          // false: la pagina segue il dito e si aggancia a dito alzato (com'era la mattina del 15 dicembre). Anche con ?snap=settle nell'indirizzo, per confrontare
+const LOCK_DECIDE_PX = 6;        // il dito si è mosso di tanti px: da lì si decide se il gesto è verticale (la pagina) oppure no (le foto, un tocco)
+const PAGE_LOCK_ON = PAGE_SNAP_ON && PAGE_LOCK && !/[?&]snap=settle(&|$)/.test(location.search);
 const MARQUEE_PX_PER_SEC = 3;  // velocità dello scorrimento del testo (computer). 24 novembre: DIMEZZATA, da 6 a 3 («rallenta la velocità dello scroll del testo della metà»)
 // Su telefono il carattere è più piccolo (12,5 px invece di 15,2: riga di 20,7 invece di 25,1 px), quindi alla stessa velocità in pixel
 // passerebbe il 21 % di righe in più al secondo. Per averne le stesse del computer (3 / 25,08 = 0,120 righe al secondo) il
@@ -833,6 +839,8 @@ const framingLog = (window.__framingLog = []);
 const fingerLog = (window.__fingerLog = []);
 // Gli ultimi agganci della pagina in alto o in fondo sul telefono (da dove, dove si era fermata, dove è andata).
 const snapLog = (window.__snapLog = []);
+// Gli ultimi gesti verticali visti dalla pagina bloccata (presi o lasciati al browser, e perché): per capire dal telefono vero cosa decide il sito (js/fps-meter.js, «Copia rapporto»).
+const lockLog = (window.__lockLog = []);
 function logFraming(info) {
   framingLog.push({ at: Date.now(), hash: location.hash, ...info });
   if (framingLog.length > 12) framingLog.shift();
@@ -5899,12 +5907,27 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
   let snapTimer = null;
   let snapRaf = 0;
   let snapGliding = false;
+  let snapTarget = null; // dove sta andando lo scivolamento in corso
   let lastSnapScrollAt = -Infinity;
-  const snapActive = () => PAGE_SNAP_ON && isMobileViewport() && !isEditMode() && !lightboxHold && !document.hidden && document.body.style.overflow !== "hidden"
-    && !(window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.02);
+  let lockGesture = null; // il dito che sta toccando, per la pagina bloccata (vedi più sotto): { x0, y0, decided, claimed }
+  let lockResume = null; // dove andava lo scivolamento che un tocco ha fermato: se il tocco non diventa un gesto della pagina, a dito alzato riparte
+  let lockBroken = false; // il blocco non ha mosso la pagina su questo telefono: da qui in poi si lascia fare al browser e si aggancia a dito alzato
+  const noteLock = (entry) => { lockLog.push({ at: Date.now(), hash: location.hash, ...entry }); if (lockLog.length > 12) lockLog.shift(); };
+  // Perché la pagina a due posizioni NON è attiva adesso (stringa vuota: è attiva). Serve anche al rapporto del contatore di fluidità, per capire dal telefono vero cosa la ferma.
+  const snapBlocker = () => {
+    if (!PAGE_SNAP_ON) return "spenta (?snap=off)";
+    if (!isMobileViewport()) return `finestra larga (${window.innerWidth} px)`;
+    if (isEditMode()) return "modalità modifica";
+    if (lightboxHold) return "foto ingrandita";
+    if (document.hidden) return "pagina nascosta";
+    if (document.body.style.overflow === "hidden") return "menu o testo ingrandito aperto";
+    if (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.02) return `pagina ingrandita a due dita (${window.visualViewport.scale.toFixed(2)}×)`;
+    return "";
+  };
+  const snapActive = () => !snapBlocker();
   // Il punto in fondo: dove la pagina finisce, ma non oltre quello in cui la cima della foto arriverebbe sopra FRAME_TOP_MARGIN (foto molto alta su uno schermo basso).
   const snapBottomStop = () => Math.max(0, Math.min(pageMaxScroll(), phoneFollowLimit()));
-  function cancelSnapGlide() { snapGliding = false; cancelAnimationFrame(snapRaf); }
+  function cancelSnapGlide() { snapGliding = false; snapTarget = null; cancelAnimationFrame(snapRaf); }
   function glideSnap(target) {
     cancelSnapGlide();
     const from = window.scrollY;
@@ -5914,11 +5937,12 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     const ms = Math.min(SNAP_MS_MAX, Math.max(SNAP_MS_MIN, 260 + Math.abs(dist) * 0.4));
     const t0 = performance.now();
     snapGliding = true;
+    snapTarget = target;
     const step = (now) => {
       if (!snapGliding) return;
       const p = Math.min(1, (now - t0) / ms);
       setPageScroll(p >= 1 ? target : from + dist * (1 - Math.pow(1 - p, 3))); // frena piano
-      if (p < 1) snapRaf = requestAnimationFrame(step); else snapGliding = false;
+      if (p < 1) snapRaf = requestAnimationFrame(step); else { snapGliding = false; snapTarget = null; }
     };
     snapRaf = requestAnimationFrame(step);
   }
@@ -5931,22 +5955,25 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     const quiet = performance.now() - lastSnapScrollAt;
     if (quiet < SNAP_QUIET_MS) { snapTimer = setTimeout(settleSnap, SNAP_QUIET_MS - quiet + 10); return; } // la pagina si sta ancora muovendo (la spinta del browser)
     snapSeq = null;
+    if (snapGliding) return; // la pagina sta già andando al suo punto (la pagina bloccata, o uno scivolamento partito poco fa)
     if (!seq.moved) return; // il dito non ha mosso la pagina: niente da agganciare
     const y = window.scrollY;
     const top = 0;
     const bottom = snapBottomStop();
-    if (bottom < 60) return; // una pagina che sta quasi tutta nello schermo: non c'è dove andare
-    if (y < -1 || y > pageMaxScroll() + 1) return; // rimbalzo oltre i bordi (iOS): si lascia finire
-    if (Math.abs(y - top) <= SNAP_TOL_PX || Math.abs(y - bottom) <= SNAP_TOL_PX) return;
+    if (bottom < 60) { noteLock({ claimed: false, how: "rilascio", why: "pagina quasi tutta nello schermo" }); return; } // non c'è dove andare
+    if (y < -1 || y > pageMaxScroll() + 1) { noteLock({ claimed: false, how: "rilascio", why: `rimbalzo oltre il bordo (${Math.round(y)} px)` }); return; } // iOS: si lascia finire
+    if (Math.abs(y - top) <= SNAP_TOL_PX || Math.abs(y - bottom) <= SNAP_TOL_PX) { noteLock({ claimed: false, how: "rilascio", why: "la pagina è già in un punto", from: Math.round(seq.startY), to: Math.round(y) }); return; }
     const moved = y - seq.startY;
     const target = Math.abs(moved) >= SNAP_COMMIT_PX ? (moved > 0 ? bottom : top) : (Math.abs(seq.startY - top) <= Math.abs(seq.startY - bottom) ? top : bottom);
     window.__snapLast = { startY: Math.round(seq.startY), y: Math.round(y), moved: Math.round(moved), target: Math.round(target), bottom: Math.round(bottom) }; // (per le prove automatiche)
-    snapLog.push({ at: Date.now(), hash: location.hash, from: Math.round(seq.startY), rest: Math.round(y), to: Math.round(target) });
+    snapLog.push({ at: Date.now(), hash: location.hash, from: Math.round(seq.startY), rest: Math.round(y), to: Math.round(target), how: "rilascio" });
     if (snapLog.length > 12) snapLog.shift();
+    lockResume = null;
     glideSnap(target);
   }
   const onSnapTouchStart = (e) => {
     if (!snapActive()) return;
+    lockResume = snapGliding ? snapTarget : null; // (un tocco ferma lo scivolamento: se poi non diventa un gesto della pagina, a dito alzato riparte)
     cancelSnapGlide();
     clearTimeout(snapTimer);
     // (un gesto rimasto aperto senza che sia mai arrivata la fine del tocco, da più di un secondo e mezzo senza dita né movimenti, è vecchio: se ne comincia uno nuovo)
@@ -5973,6 +6000,89 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
   window.addEventListener("touchmove", onSnapTouchMove, { passive: true, capture: true });
   ["touchend", "touchcancel"].forEach((type) => window.addEventListener(type, onSnapTouchEnd, { passive: true, capture: true }));
   window.addEventListener("scroll", onSnapScroll, { passive: true });
+
+  /* ---- Telefono: la pagina bloccata (15 dicembre, sera) ----
+     Il proprietario ha provato la versione di sopra sul telefono: «non è cambiato niente… deve essere bloccato lì il telefono, così posso fare solo scroll in orizzontale. Oppure se lo
+     faccio in verticale deve portarmi direttamente in alto all'inizio della pagina dove c'è il testo, non farmi stare in mezzo». Prima la pagina seguiva il dito (si vedeva un po' di testo e
+     un po' di foto) e a dito alzato, passata la spinta del browser, scivolava a un punto. Ora il dito in verticale non fa scorrere la pagina: il gesto si riconosce al primo movimento
+     (almeno LOCK_DECIDE_PX, più verticale che orizzontale) e SI ANNULLA il «touchmove» (preventDefault: il browser non comincia a scorrere); la pagina parte subito, con lo scivolamento di
+     glideSnap, verso l'altro punto: dito in su (la pagina scende) → in fondo; dito in giù → in alto. Dal fondo il dito in su, dall'alto il dito in giù, non portano da nessuna parte (la pagina
+     resta ferma, bloccata). Il gesto è deciso una volta sola, al primo movimento. Niente di tutto questo per: un gesto più orizzontale che verticale (le foto: lo swipe è del pollice che
+     comanda), due dita (lo zoom), un dito che parte da un punto con un gesto suo (il testo scorrevole, le maniglie: touch-action none), una pagina che sta quasi tutta nello schermo, un
+     movimento che il browser ha già cominciato (touchmove non annullabile): lì resta l'aggancio a dito alzato di sopra. Se il blocco non muove la pagina (lockBroken: dopo 0,4 s la pagina è
+     dov'era) si torna all'aggancio a dito alzato per il resto della visita, e il gesto non resta bloccato. Un tocco che ferma uno scivolamento senza diventare un gesto lo fa ripartire.
+     Con ?snap=settle nell'indirizzo, o PAGE_LOCK = false, vale la versione di sopra (pagina che segue il dito e si aggancia a dito alzato). */
+  // Un dito che parte da una superficie con un gesto suo (il testo scorrevole si trascina, le maniglie di modifica) non è un gesto della pagina.
+  const ownGestureSurface = (node) => {
+    for (let n = node; n && n.nodeType === 1 && n !== document.documentElement; n = n.parentElement) {
+      if (getComputedStyle(n).touchAction === "none") return true;
+    }
+    return false;
+  };
+  const onLockTouchStart = (e) => {
+    lockGesture = null;
+    if (!PAGE_LOCK_ON) return;
+    const blocker = snapBlocker();
+    if (blocker) { noteLock({ claimed: false, why: `non attiva: ${blocker}` }); return; }
+    if (lockBroken) { lockGesture = { decided: true, claimed: false }; return; }
+    if (!e.touches || e.touches.length !== 1) { lockGesture = { decided: true, claimed: false }; return; } // due dita: lo zoom è del browser
+    if (ownGestureSurface(e.target)) { lockGesture = { decided: true, claimed: false }; noteLock({ claimed: false, why: "il dito parte dal testo scorrevole o da una maniglia (gesto suo)" }); return; }
+    const t = e.touches[0];
+    lockGesture = { x0: t.clientX, y0: t.clientY, decided: false, claimed: false };
+  };
+  const onLockTouchMove = (e) => {
+    const g = lockGesture;
+    if (!g) return;
+    if (e.touches && e.touches.length > 1) { g.decided = true; g.claimed = false; return; }
+    if (!g.decided) {
+      const t = e.touches && e.touches[0];
+      if (!t) return;
+      const dx = t.clientX - g.x0;
+      const dy = t.clientY - g.y0;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < LOCK_DECIDE_PX) return; // ancora fermo: non si sa
+      g.decided = true;
+      const info = { dx: Math.round(dx), dy: Math.round(dy) };
+      if (Math.abs(dy) <= Math.abs(dx)) { noteLock({ claimed: false, why: "gesto orizzontale (le foto)", ...info }); return; }
+      if (!e.cancelable) { noteLock({ claimed: false, why: "il browser ha già cominciato a scorrere (non annullabile): vale l'aggancio a dito alzato", ...info }); return; }
+      const bottom = snapBottomStop();
+      if (bottom < 60) { noteLock({ claimed: false, why: "pagina quasi tutta nello schermo", ...info }); return; }
+      const y = window.scrollY;
+      // Dal punto in alto il dito in giù non porta da nessuna parte: lo si lascia al browser (tirare giù per aggiornare la pagina, il rimbalzo)
+      if (dy > 0 && y <= SNAP_TOL_PX) { noteLock({ claimed: false, why: "già in alto: il dito in giù resta al browser (aggiornare la pagina)", ...info }); return; }
+      g.claimed = true;
+      lockResume = null;
+      const target = dy < 0 ? bottom : 0; // dito in su = la pagina scende
+      window.__snapLast = { how: "bloccata", startY: Math.round(y), y: Math.round(y), moved: 0, target: Math.round(target), bottom: Math.round(bottom) }; // (per le prove automatiche)
+      noteLock({ claimed: true, why: Math.abs(y - target) <= SNAP_TOL_PX ? "già al punto: la pagina resta ferma" : (dy < 0 ? "dito in su: in fondo" : "dito in giù: in alto"), from: Math.round(y), to: Math.round(target), ...info });
+      if (Math.abs(y - target) > SNAP_TOL_PX) {
+        snapLog.push({ at: Date.now(), hash: location.hash, from: Math.round(y), rest: Math.round(y), to: Math.round(target), how: "bloccata" });
+        if (snapLog.length > 12) snapLog.shift();
+        glideSnap(target);
+        // Se la pagina non si muove (il blocco ha fermato il browser ma lo scivolamento non arriva: così il dito non sposterebbe mai la pagina) si torna al modo di prima
+        if (Math.abs(target - y) > 40) {
+          setTimeout(() => {
+            if (!snapGliding || Math.abs(window.scrollY - y) >= 1) return;
+            lockBroken = true;
+            cancelSnapGlide();
+            noteLock({ claimed: false, why: "il blocco non ha mosso la pagina: da qui si lascia fare al browser" });
+          }, 400);
+        }
+      }
+    }
+    if (g.claimed && e.cancelable) e.preventDefault(); // il browser non fa scorrere la pagina: la porta lo scivolamento
+  };
+  const onLockTouchEnd = () => {
+    const g = lockGesture;
+    lockGesture = null;
+    // un tocco che aveva fermato uno scivolamento, e non è diventato un gesto della pagina (né una pagina mossa dal browser col dito): la pagina riprende la sua strada
+    if (lockResume !== null && !(g && g.claimed) && !(snapSeq && snapSeq.touchMoved) && snapActive() && Math.abs(window.scrollY - lockResume) > SNAP_TOL_PX) glideSnap(lockResume);
+    lockResume = null;
+  };
+  if (PAGE_LOCK_ON) {
+    window.addEventListener("touchstart", onLockTouchStart, { passive: true, capture: true });
+    window.addEventListener("touchmove", onLockTouchMove, { passive: false, capture: true }); // (non passivo: deve poter annullare il movimento)
+    ["touchend", "touchcancel"].forEach((type) => window.addEventListener(type, onLockTouchEnd, { passive: true, capture: true }));
+  }
 
   function goTo(i, { user = false, touch = null } = {}) {
     if (isAnimating && !touch) return; // (il pollice non aspetta: chi tira una foto dietro l'altra non perde nessun gesto)
@@ -6604,6 +6714,9 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     window.removeEventListener("touchmove", onSnapTouchMove, { capture: true });
     ["touchend", "touchcancel"].forEach((type) => window.removeEventListener(type, onSnapTouchEnd, { capture: true }));
     window.removeEventListener("scroll", onSnapScroll);
+    window.removeEventListener("touchstart", onLockTouchStart, { capture: true });
+    window.removeEventListener("touchmove", onLockTouchMove, { capture: true });
+    ["touchend", "touchcancel"].forEach((type) => window.removeEventListener(type, onLockTouchEnd, { capture: true }));
     clearTimeout(snapTimer);
     cancelSnapGlide();
     ["touchstart", "touchend", "touchcancel"].forEach((type) => window.removeEventListener(type, countFingers, { capture: true }));
