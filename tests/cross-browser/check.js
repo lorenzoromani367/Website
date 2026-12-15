@@ -46,7 +46,9 @@
          checkPhoneBottom, followPhoneBottom in js/app_v58.js); su Chromium uno swipe a sinistra e uno a destra cambiano la foto di una, uno obliquo fa
          scorrere la pagina senza cambiarla, e dopo i gesti la galleria riprende da sola (checkPhoneSwipe); dal 13 dicembre «il pollice comanda»: la foto segue il dito
          (1:1), un colpo deciso salta più foto (fino a SWIPE_MAX_SKIP), un trascinamento lento si ferma sulla foto più vicina, sempre al centro, senza copie
-         lasciate nel binario (Chromium: tocco vero; i tre motori: eventi del puntatore con i tempi scritti, checkFingerSwipe);
+         lasciate nel binario (Chromium: tocco vero; i tre motori: eventi del puntatore con i tempi scritti, checkFingerSwipe); dal 15 dicembre, sul telefono, la pagina di una
+         galleria ha due sole posizioni, in alto (l'inizio del testo) e in fondo (la foto intera con la barra in basso): uno scorrimento col dito che finisce a metà scivola in
+         fondo se la pagina è scesa, in alto se è salita (checkPageSnap: i tre motori con tocchi e scorrimenti scritti nella prova, Chromium anche con il tocco vero);
        - Home (dal 24 novembre): «core archive» ha la freccia «→» dopo il nome (nel CSS, il testo del collegamento resta «core archive»), sta su una riga,
          ha un po' di spazio sotto e NESSUNA riga orizzontale (scelta del proprietario: idea B dello schizzo, senza la riga);
        - pagina About: i paragrafi mostrati sono quelli di testi/about.txt (dal 19 novembre il sito legge quel file; prima mostrava una copia in
@@ -1377,6 +1379,96 @@ async function checkPhoneBottom(context, base) {
   return problems;
 }
 
+// Telefono: la pagina di una galleria ha due sole posizioni (15 dicembre, richiesta del proprietario: «la foto si deve agganciare sempre in fondo; se scorro in alto torno
+// all'inizio del testo»). Stills, 390 × 844 (la pagina si scorre di circa 505 px). Il «fondo» è dove finisce la pagina, ma non oltre il punto in cui la cima della foto
+// arriverebbe sopra 24 px dal bordo alto (la regola «foto sempre intera» del telefono: foto molto alte): qui si calcola come nel sito, sulla foto che c'è in quel momento.
+// Nei TRE motori la logica si prova con tocchi e scorrimenti scritti nella prova: eventi «touchstart», «touchmove» e «touchend» (semplici eventi con le dita: il sito guarda solo
+// quando cominciano, se il dito si muove in verticale e quando finiscono) e la pagina spostata con scrollTo a piccoli passi, che manda gli «scroll» veri del browser; alla fine
+// si guarda dove si ferma la pagina. In Chromium c'è in più il tocco vero (CDP): il browser scorre la pagina da solo, con la sua spinta. Si prova: giù di 60 px → in fondo; su di
+// 60 px dal fondo → in alto; un gesto da 12 px (meno di SNAP_COMMIT_PX) → torna dov'era; col dito giù e fermo la pagina resta dov'è, e al rilascio si aggancia; senza un dito che si
+// muove (la pagina spostata dal sito, la rotella) non si aggancia niente; e con le foto: uno swipe orizzontale con la pagina in fondo la lascia in fondo, anche se la foto dopo
+// ha un'altra altezza (senza la regola «gesto delle foto ≠ gesto della pagina» la pagina saltava in alto).
+async function checkPageSnap(context, base) {
+  const problems = [];
+  if (context.__profile !== 'telefono') return problems;
+  const page = await context.newPage();
+  try {
+    await page.goto(`${base}/${LIVE_URL ? '' : '?visitor'}${SWIPE_ROUTE}`, { waitUntil: 'load', timeout: 45000 });
+    await page.waitForSelector('.photo-track > figure.photo', { state: 'attached', timeout: 20000 });
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 12000 }).catch(() => {});
+    await page.waitForTimeout(SETTLE_MS);
+    await page.mouse.move(-5, -5); // il mouse fuori dalla pagina; l'avanzamento automatico si ferma da dentro (touchstart sul riquadro, qui sotto) e il mouse non lo riprende
+    // dove sta, adesso, il «fondo»: come lo calcola il sito (fine della pagina, ma la cima della foto non sopra 24 px dal bordo alto)
+    const bottomNow = () => page.evaluate(() => {
+      const tr = document.querySelector('.photo-track'); const vpR = document.querySelector('.photo-viewport').getBoundingClientRect();
+      const fig = [...tr.children].find((f) => Math.abs(f.getBoundingClientRect().left - vpR.left) < 2); const img = fig && fig.querySelector('img'); const top = img ? img.getBoundingClientRect().top : -1;
+      const max = document.documentElement.scrollHeight - innerHeight; return Math.max(0, Math.min(max, top < 0 ? Infinity : top + window.scrollY - 24));
+    });
+    const out = await page.evaluate(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const max = () => document.documentElement.scrollHeight - innerHeight;
+      const bottomNow = () => {
+        const tr = document.querySelector('.photo-track'); const vpR = document.querySelector('.photo-viewport').getBoundingClientRect();
+        const fig = [...tr.children].find((f) => Math.abs(f.getBoundingClientRect().left - vpR.left) < 2); const img = fig && fig.querySelector('img'); const top = img ? img.getBoundingClientRect().top : -1;
+        return Math.max(0, Math.min(max(), top < 0 ? Infinity : top + window.scrollY - 24));
+      };
+      // (un evento touch finto porta con sé "touches": il sito conta le dita giù da lì, e col dito giù non aggancia; e la posizione del dito, per sapere se si è mosso in verticale)
+      const fire = (type, fingers, clientY = 0) => { const ev = new Event(type); ev.touches = Array.from({ length: fingers }, () => ({ clientY })); window.dispatchEvent(ev); };
+      document.querySelector('.photo-viewport').dispatchEvent(new Event('touchstart')); // ferma l'avanzamento automatico (la pausa del tocco: senza «touchend» resta)
+      const res = []; const ok = (name, cond, detail) => res.push({ name, ok: Boolean(cond), detail });
+      const put = async (v) => { window.scrollTo(0, v); await sleep(400); }; // la pagina messa dal sito o dalla rotella: senza tocco non si aggancia
+      // un gesto: dito giù, la pagina si sposta di "dy" a piccoli passi mentre il dito si muove (con dito giù e fermo per "hold" ms), dito su; poi si aspetta lo scivolamento
+      const gesture = async (from, dy, hold = 0) => { await put(from); fire('touchstart', 1, 600); for (let i = 1; i <= 8; i++) { fire('touchmove', 1, 600 - (dy * i) / 8); window.scrollTo(0, from + (dy * i) / 8); await sleep(16); } if (hold) await sleep(hold); const during = window.scrollY; fire('touchend', 0); await sleep(1300); return { during, end: window.scrollY }; };
+      if (max() < 200) return { skipped: true, m: max() };
+      const at = (v, to) => Math.abs(v - to) <= 2;
+      let b = bottomNow(); let r = await gesture(0, 60); b = bottomNow(); ok('dall\'alto, scesa di 60 px: la pagina va in fondo', at(r.end, b), `da 0 a ${r.end.toFixed(0)} (fondo ${b.toFixed(0)})`);
+      b = bottomNow(); r = await gesture(b, -60); ok('dal fondo, salita di 60 px: la pagina torna in alto', at(r.end, 0), `da ${b.toFixed(0)} a ${r.end.toFixed(0)}`);
+      r = await gesture(0, 12); ok('dall\'alto, un gesto da 12 px: torna in alto', at(r.end, 0), `fine ${r.end.toFixed(0)}`);
+      b = bottomNow(); r = await gesture(b, -12); ok('dal fondo, un gesto da 12 px: resta in fondo', at(r.end, bottomNow()), `da ${b.toFixed(0)} a ${r.end.toFixed(0)}`);
+      r = await gesture(0, 200); ok('dall\'alto, scesa di 200 px: in fondo', at(r.end, bottomNow()), `fine ${r.end.toFixed(0)} (fondo ${bottomNow().toFixed(0)})`);
+      b = bottomNow(); r = await gesture(b, -200); ok('dal fondo, salita di 200 px: in alto', at(r.end, 0), `fine ${r.end.toFixed(0)}`);
+      r = await gesture(0, 180, 700); ok('col dito giù e fermo la pagina resta dov\'è, e al rilascio si aggancia', Math.abs(r.during - 180) <= 2 && at(r.end, bottomNow()), `a dito giù ${r.during.toFixed(0)}, dopo il rilascio ${r.end.toFixed(0)}`);
+      await put(max() / 2); const mid = window.scrollY; await sleep(500); ok('senza tocco (rotella, sito) la pagina resta dove la si mette', Math.abs(window.scrollY - mid) <= 2, `messa a ${mid.toFixed(0)}, resta a ${window.scrollY.toFixed(0)}`);
+      // Un dito che tocca ma non si muove mentre qualcos'altro sposta la pagina (il sito, un aggiustamento del browser): non è un gesto, nessun aggancio
+      b = bottomNow(); await put(b); const log0 = (window.__snapLog || []).length;
+      fire('touchstart', 1, 600); window.scrollTo(0, b - 120); await sleep(400); fire('touchend', 0); await sleep(900);
+      ok('la pagina spostata dal sito con il dito fermo non si aggancia (resta dov\'è)', Math.abs(window.scrollY - (b - 120)) <= 2 && (window.__snapLog || []).length === log0, `messa a ${(b - 120).toFixed(0)}, resta a ${window.scrollY.toFixed(0)}, agganci ${(window.__snapLog || []).length - log0}`);
+      return { res, snaps: (window.__snapLog || []).length };
+    });
+    if (out.skipped) { console.log(`  [pagina a due posizioni] ${context.__engine} telefono: la pagina si scorre di soli ${Math.round(out.m)} px: non provato`); await page.close(); return problems; }
+    out.res.filter((r) => !r.ok).forEach((r) => problems.push(`su telefono, pagina a due posizioni: ${r.name}${r.detail ? ` (${r.detail})` : ''}`));
+    let real = '';
+    if (context.__engine === 'chromium') {
+      // Il tocco vero: il browser scorre la pagina con la sua spinta; ogni gesto parte da una foto (sotto il testo, che il dito trascina)
+      const cdp = await context.newCDPSession(page);
+      let T0 = Date.now() / 1000;
+      const touchT = (type, x, y, tms) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }], timestamp: T0 + tms / 1000 });
+      const swipeV = async (x, y1, y2, ms) => { const steps = Math.max(4, Math.round(ms / 16)); T0 = Date.now() / 1000; await touchT('touchStart', x, y1, 0); for (let i = 1; i <= steps; i++) { await touchT('touchMove', x, y1 + ((y2 - y1) * i) / steps, (ms * i) / steps); await page.waitForTimeout(Math.max(0, ms / steps - 2)); } await touchT('touchEnd', x, y2, ms); };
+      const yNow = () => page.evaluate(() => ({ y: window.scrollY, max: document.documentElement.scrollHeight - innerHeight }));
+      const waitStill = async (maxMs) => { const t0 = Date.now(); let last = -1; let still = 0; while (Date.now() - t0 < maxMs && still < 5) { const v = (await yNow()).y; still = Math.abs(v - last) < 0.5 ? still + 1 : 0; last = v; await page.waitForTimeout(100); } return (await yNow()); };
+      await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(500); await holdAutoplay(page);
+      let t0 = await yNow(); await swipeV(195, 700, 640, 300); let t1 = await waitStill(5000); const b1 = await bottomNow();
+      if (Math.abs(t1.y - b1) > 2) problems.push(`su telefono, con il dito vero (60 px in su, 300 ms) la pagina non va in fondo: da ${Math.round(t0.y)} a ${Math.round(t1.y)} (fondo ${Math.round(b1)})`);
+      await holdAutoplay(page); await swipeV(195, 400, 460, 300); const t2 = await waitStill(5000);
+      if (Math.abs(t2.y) > 2) problems.push(`su telefono, con il dito vero (60 px in giù dal fondo) la pagina non torna in alto: da ${Math.round(t1.y)} a ${Math.round(t2.y)}`);
+      await holdAutoplay(page); await swipeV(195, 700, 560, 120); const t3 = await waitStill(5000); const b3 = await bottomNow();
+      if (Math.abs(t3.y - b3) > 2) problems.push(`su telefono, con un colpo veloce in su dall'alto la pagina non finisce in fondo: ${Math.round(t3.y)} (fondo ${Math.round(b3)})`);
+      await holdAutoplay(page); await swipeV(195, 300, 560, 120); const t4 = await waitStill(5000);
+      if (Math.abs(t4.y) > 2) problems.push(`su telefono, con un colpo veloce in giù dal fondo la pagina non finisce in alto: ${Math.round(t4.y)}`);
+      // uno swipe delle foto con la pagina in fondo: la pagina resta in fondo, anche se la foto dopo ha un'altra altezza
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(500);
+      const rows = [];
+      for (let g = 0; g < 3; g++) { await holdAutoplay(page); T0 = Date.now() / 1000; await touchT('touchStart', 330, 430, 0); for (let i = 1; i <= 8; i++) { await touchT('touchMove', 330 - 33 * i, 432, 14 * i); await page.waitForTimeout(12); } await touchT('touchEnd', 66, 432, 120); await page.waitForTimeout(1600); const e = await yNow(); const bb = await bottomNow(); rows.push(`${Math.round(e.y)}/${Math.round(bb)}`); if (Math.abs(e.y - bb) > 2) problems.push(`su telefono, dopo uno swipe delle foto con la pagina in fondo la pagina non è più in fondo (${Math.round(e.y)}, il fondo è a ${Math.round(bb)})`); }
+      real = ` · dito vero: in su ${Math.round(t1.y)}/${Math.round(b1)}, in giù ${Math.round(t2.y)}, colpo in su ${Math.round(t3.y)}, colpo in giù ${Math.round(t4.y)}; tre swipe delle foto in fondo: ${rows.join(' ')}`;
+    }
+    console.log(`  [pagina a due posizioni] ${context.__engine} telefono: ${out.res.length} prove, ${out.res.filter((r) => r.ok).length} ok${real}${problems.length ? ': PROBLEMI' : ': ok'}`);
+  } catch (e) {
+    problems.push(`prova della pagina a due posizioni non riuscita (${context.__engine}): ${String(e.message).split('\n')[0]}`);
+  }
+  await page.close();
+  return problems;
+}
+
 // «Il pollice comanda» (13 dicembre), prova della logica nei TRE motori: Firefox e WebKit non lasciano mandare tocchi grezzi, ma si possono mandare eventi del puntatore
 // (pointerType "touch") con i tempi scritti evento per evento (la proprietà timeStamp dell'evento si sovrascrive): la velocità del dito è sempre quella voluta, e il
 // risultato non dipende dalla fretta della macchina. Non prova il browser vero (touch-action, la pagina che scorre da sola): lo fa checkPhoneSwipe, in Chromium, con il tocco
@@ -1747,7 +1839,7 @@ async function runEngine(engine, base, origin, routes) {
       if (route === NOCUT_ROUTE) { r.problems.push(...await checkPhotoNotCut(context, base)); r.problems.push(...await checkCaptionWeight(context, base)); }
       if (route === ABOUT_ROUTE) { r.problems.push(...await checkAboutText(context, base)); r.problems.push(...await checkGalleryTextZoom(context, base)); }
       if (route === ARCHIVE_ROUTE) r.problems.push(...await checkArchiveArrows(context, base));
-      if (route === REACH_ROUTE) { r.problems.push(...await checkReachBottom(context, base)); r.problems.push(...await checkFitToWindow(context, base)); r.problems.push(...await checkCanvasColour(context, base)); r.problems.push(...await checkPhoneSwipe(context, base)); r.problems.push(...await checkFingerSwipe(context, base)); }
+      if (route === REACH_ROUTE) { r.problems.push(...await checkReachBottom(context, base)); r.problems.push(...await checkFitToWindow(context, base)); r.problems.push(...await checkCanvasColour(context, base)); r.problems.push(...await checkPhoneSwipe(context, base)); r.problems.push(...await checkFingerSwipe(context, base)); r.problems.push(...await checkPageSnap(context, base)); }
       if (route === PHONE_BOTTOM_ROUTE) r.problems.push(...await checkPhoneBottom(context, base));
       results.push({ engine, profile: profileName, route, problems: r.problems, metrics: r.metrics, shot: withShot && fs.existsSync(shotPath) ? shotPath : null });
     }

@@ -195,6 +195,13 @@
       : null;
     const lines = [log.length ? `Barra ferma, ultimi scorrimenti della galleria (${log.length}):` : "Barra ferma: nessuno scorrimento della galleria da quando la pagina è aperta", conditions, assistLine];
     if (fitLine) lines.push(fitLine + (document.body.classList.contains("edit-mode") ? " — in modalità modifica si vedono le misure vere, senza riduzione" : ""));
+    // La pagina a due posizioni sul telefono (dal 15 dicembre): gli ultimi agganci in alto o in fondo
+    const snaps = window.__snapLog;
+    if (Array.isArray(snaps)) {
+      lines.push(snaps.length
+        ? `Pagina a due posizioni (telefono), ultimi agganci (${snaps.length}): ` + snaps.slice(-6).reverse().map((g) => `partita da ${g.from} px, ferma a ${g.rest} px → ${g.to === 0 ? "in alto" : `in fondo (${g.to} px)`}`).join(" | ")
+        : "Pagina a due posizioni (telefono): nessun aggancio da quando la pagina è aperta");
+    }
     // Il pollice che comanda (dal 13 dicembre): gli ultimi gesti sulle gallerie, per tarare la velocità dal telefono vero
     const finger = window.__fingerLog;
     if (Array.isArray(finger)) {

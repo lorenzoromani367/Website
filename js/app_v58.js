@@ -153,7 +153,7 @@ function showPageNotice(text, { onClick = null, seconds = 12 } = {}) {
 // Quale versione del codice sta girando nel browser? Dopo un «Pull origin» il browser a volte tiene la vecchia, e da fuori non si vede. Sul tuo
 // computer (localhost, o la tua rete di casa) il titolo della scheda finisce col nome della versione, e il contatore di fluidità lo scrive nel
 // rapporto. Chi visita il sito pubblicato non vede niente. Va cambiato a mano a ogni modifica che si vuole poter riconoscere.
-const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda";
+const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni";
 window.SITE_BUILD = SITE_BUILD;
 if (IS_AT_HOME) document.title = `${document.title} · ${SITE_BUILD}`;
 
@@ -584,6 +584,14 @@ const SWIPE_MS_MAX = 650;        // ...a
 const SWIPE_MIN_SLOPE = 0.3;     // a dito fermo lo scatto verso il centro parte comunque a 0,3 volte la velocità media (e sale): niente attese
 const SWIPE_EASE = [0.3, 0.6, 0.6, 1]; // «frena piano»: parte alla velocità del dito (matchedSlideCurve; con pendenza 2 è una frenata costante) e arriva a velocità zero
 const FINGER_SWIPE_ON = SWIPE_FINGER && !/[?&]swipe=old(&|$)/.test(location.search);
+// Telefono: la pagina di una galleria si ferma solo in due punti, in alto (l'inizio del testo) e in fondo (la foto intera, con la barra in basso). Vedi «Telefono: la pagina ha due sole posizioni».
+const PAGE_SNAP = true;          // false: la pagina si ferma dove capita (com'era). Anche con ?snap=off nell'indirizzo, per confrontare
+const SNAP_COMMIT_PX = 24;       // di quanto deve essere scesa (o salita) la pagina in un gesto perché si agganci in fondo (o in alto); di meno: torna dov'era
+const SNAP_TOL_PX = 6;           // entro tanti px da uno dei due punti la pagina ci è già
+const SNAP_QUIET_MS = 110;       // dito alzato e pagina ferma da tanto: lo scorrimento è finito (la spinta del browser, finché dura, manda movimenti di continuo)
+const SNAP_MS_MIN = 300;         // durata dello scivolamento verso il punto: da 300 a 560 ms, secondo la strada
+const SNAP_MS_MAX = 560;
+const PAGE_SNAP_ON = PAGE_SNAP && !/[?&]snap=off(&|$)/.test(location.search);
 const MARQUEE_PX_PER_SEC = 3;  // velocità dello scorrimento del testo (computer). 24 novembre: DIMEZZATA, da 6 a 3 («rallenta la velocità dello scroll del testo della metà»)
 // Su telefono il carattere è più piccolo (12,5 px invece di 15,2: riga di 20,7 invece di 25,1 px), quindi alla stessa velocità in pixel
 // passerebbe il 21 % di righe in più al secondo. Per averne le stesse del computer (3 / 25,08 = 0,120 righe al secondo) il
@@ -823,6 +831,8 @@ const framingLog = (window.__framingLog = []);
 // Gli ultimi gesti del pollice sulle gallerie (velocità del dito, di quanto si è mosso, quante foto, quanto è durato lo scorrimento): lo legge il contatore di fluidità (js/fps-meter.js,
 // «Copia rapporto»), per capire dal telefono vero se la velocità giusta è quella impostata (SWIPE_FLING_MS, SWIPE_MAX_SKIP, SWIPE_FLICK_MIN_V).
 const fingerLog = (window.__fingerLog = []);
+// Gli ultimi agganci della pagina in alto o in fondo sul telefono (da dove, dove si era fermata, dove è andata).
+const snapLog = (window.__snapLog = []);
 function logFraming(info) {
   framingLog.push({ at: Date.now(), hash: location.hash, ...info });
   if (framingLog.length > 12) framingLog.shift();
@@ -5876,6 +5886,94 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
   window.addEventListener("scroll", readPhoneBottom, { passive: true });
   ["touchstart", "touchend", "touchcancel"].forEach((type) => window.addEventListener(type, countFingers, { passive: true, capture: true }));
 
+  /* ---- Telefono: la pagina ha due sole posizioni (15 dicembre) ----
+     Richiesta del proprietario: «quando vado in basso sulla galleria il cellulare si blocca sulle foto e posso scorrere in orizzontale; se invece scorro in verticale torno sopra
+     sul testo. Adesso è un ibrido: posso rimanere a metà foto, mentre la foto si deve agganciare sempre in fondo». Sul telefono (finestra stretta) la pagina di una galleria si ferma
+     solo in due punti: IN ALTO (l'inizio del testo) e IN FONDO (la foto intera, con la barra coi numeri in basso: la galleria resta ancorata lì, vedi followPhoneBottom). Quando uno
+     scorrimento col dito finisce (dito alzato, e la spinta del browser esaurita) in un punto di mezzo, la pagina scivola (0,3-0,56 s) dove stava andando: se in tutto il gesto è
+     scesa di almeno SNAP_COMMIT_PX va in fondo, se è salita va in alto, se si è mossa di meno torna dov'era. Non interviene col dito giù né durante la spinta; un tocco nuovo ferma lo
+     scivolamento. Solo se il dito si è mosso davvero in verticale (almeno 10 px) E la pagina ha scorso (uno swipe delle foto, un tocco, il trascinamento del testo non la toccano),
+     non in modifica, non con una foto ingrandita o la pagina ingrandita a due dita. Un cambio di altezza del riquadro (le foto hanno altezze diverse: con la pagina in fondo,
+     se la foto dopo è più bassa il browser accorcia la pagina da solo) o un movimento del sito non contano mai come gesto: senza un dito che si muove non si aggancia niente. */
+  let snapSeq = null; // il gesto col dito (e la sua spinta) che sta muovendo la pagina: { startY, moved }
+  let snapTimer = null;
+  let snapRaf = 0;
+  let snapGliding = false;
+  let lastSnapScrollAt = -Infinity;
+  const snapActive = () => PAGE_SNAP_ON && isMobileViewport() && !isEditMode() && !lightboxHold && !document.hidden && document.body.style.overflow !== "hidden"
+    && !(window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.02);
+  // Il punto in fondo: dove la pagina finisce, ma non oltre quello in cui la cima della foto arriverebbe sopra FRAME_TOP_MARGIN (foto molto alta su uno schermo basso).
+  const snapBottomStop = () => Math.max(0, Math.min(pageMaxScroll(), phoneFollowLimit()));
+  function cancelSnapGlide() { snapGliding = false; cancelAnimationFrame(snapRaf); }
+  function glideSnap(target) {
+    cancelSnapGlide();
+    const from = window.scrollY;
+    const dist = target - from;
+    if (Math.abs(dist) < 1) return;
+    if (prefersReducedMotion()) { setPageScroll(target); return; }
+    const ms = Math.min(SNAP_MS_MAX, Math.max(SNAP_MS_MIN, 260 + Math.abs(dist) * 0.4));
+    const t0 = performance.now();
+    snapGliding = true;
+    const step = (now) => {
+      if (!snapGliding) return;
+      const p = Math.min(1, (now - t0) / ms);
+      setPageScroll(p >= 1 ? target : from + dist * (1 - Math.pow(1 - p, 3))); // frena piano
+      if (p < 1) snapRaf = requestAnimationFrame(step); else snapGliding = false;
+    };
+    snapRaf = requestAnimationFrame(step);
+  }
+  const armSnap = () => { clearTimeout(snapTimer); snapTimer = setTimeout(settleSnap, SNAP_QUIET_MS); };
+  function settleSnap() {
+    const seq = snapSeq;
+    if (!seq) return;
+    if (!snapActive()) { snapSeq = null; return; }
+    if (fingersDown > 0) return; // col dito giù si aspetta: la fine del tocco rimette in moto
+    const quiet = performance.now() - lastSnapScrollAt;
+    if (quiet < SNAP_QUIET_MS) { snapTimer = setTimeout(settleSnap, SNAP_QUIET_MS - quiet + 10); return; } // la pagina si sta ancora muovendo (la spinta del browser)
+    snapSeq = null;
+    if (!seq.moved) return; // il dito non ha mosso la pagina: niente da agganciare
+    const y = window.scrollY;
+    const top = 0;
+    const bottom = snapBottomStop();
+    if (bottom < 60) return; // una pagina che sta quasi tutta nello schermo: non c'è dove andare
+    if (y < -1 || y > pageMaxScroll() + 1) return; // rimbalzo oltre i bordi (iOS): si lascia finire
+    if (Math.abs(y - top) <= SNAP_TOL_PX || Math.abs(y - bottom) <= SNAP_TOL_PX) return;
+    const moved = y - seq.startY;
+    const target = Math.abs(moved) >= SNAP_COMMIT_PX ? (moved > 0 ? bottom : top) : (Math.abs(seq.startY - top) <= Math.abs(seq.startY - bottom) ? top : bottom);
+    window.__snapLast = { startY: Math.round(seq.startY), y: Math.round(y), moved: Math.round(moved), target: Math.round(target), bottom: Math.round(bottom) }; // (per le prove automatiche)
+    snapLog.push({ at: Date.now(), hash: location.hash, from: Math.round(seq.startY), rest: Math.round(y), to: Math.round(target) });
+    if (snapLog.length > 12) snapLog.shift();
+    glideSnap(target);
+  }
+  const onSnapTouchStart = (e) => {
+    if (!snapActive()) return;
+    cancelSnapGlide();
+    clearTimeout(snapTimer);
+    // (un gesto rimasto aperto senza che sia mai arrivata la fine del tocco, da più di un secondo e mezzo senza dita né movimenti, è vecchio: se ne comincia uno nuovo)
+    if (snapSeq && fingersDown === 0 && performance.now() - Math.max(snapSeq.at, lastSnapScrollAt) > 1500) snapSeq = null;
+    if (!snapSeq) snapSeq = { startY: window.scrollY, moved: false, touchMoved: false, touchStartY: null, at: performance.now() };
+    snapSeq.at = performance.now();
+    const t = e.touches && e.touches[0];
+    snapSeq.touchStartY = t ? t.clientY : null; // dove ha toccato questo dito (un secondo tocco dentro lo stesso gesto riparte da qui)
+  };
+  // Il dito si è mosso in verticale (almeno 10 px)? Solo allora un movimento della pagina vale come scorrimento dell'utente.
+  const onSnapTouchMove = (e) => {
+    const q = snapSeq;
+    if (!q || q.touchMoved || q.touchStartY == null) return;
+    const t = e.touches && e.touches[0];
+    if (t && Math.abs(t.clientY - q.touchStartY) >= 10) q.touchMoved = true;
+  };
+  const onSnapTouchEnd = () => { if (snapSeq) { snapSeq.at = performance.now(); armSnap(); } };
+  const onSnapScroll = () => {
+    if (snapGliding) return;
+    lastSnapScrollAt = performance.now();
+    if (snapSeq && snapSeq.touchMoved) { snapSeq.moved = true; if (fingersDown === 0) armSnap(); }
+  };
+  window.addEventListener("touchstart", onSnapTouchStart, { passive: true, capture: true });
+  window.addEventListener("touchmove", onSnapTouchMove, { passive: true, capture: true });
+  ["touchend", "touchcancel"].forEach((type) => window.addEventListener(type, onSnapTouchEnd, { passive: true, capture: true }));
+  window.addEventListener("scroll", onSnapScroll, { passive: true });
+
   function goTo(i, { user = false, touch = null } = {}) {
     if (isAnimating && !touch) return; // (il pollice non aspetta: chi tira una foto dietro l'altra non perde nessun gesto)
     if (!figures.length) return;
@@ -6207,6 +6305,8 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
   // Il dito prende la galleria: il binario si ferma dov'è (anche a metà di uno scorrimento, di 6 s o di un colpo di prima), si aggiungono le copie ai due lati
   // (si arriva alla foto prima della prima e dopo l'ultima), e il riquadro si ferma all'altezza che ha.
   function beginFingerDrag(f, e) {
+    snapSeq = null; // (è il gesto delle foto, non della pagina: i cambi di altezza che ne vengono, e il browser che aggiusta la pagina, non devono agganciarla)
+    clearTimeout(snapTimer);
     const n = figures.length;
     const width = track.getBoundingClientRect().width;
     let pos = trackSlotsNow();
@@ -6500,6 +6600,12 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     window.removeEventListener("pointerup", onAssistPointerUp);
     window.removeEventListener("touchmove", onAssistTouch);
     window.removeEventListener("scroll", readPhoneBottom);
+    window.removeEventListener("touchstart", onSnapTouchStart, { capture: true });
+    window.removeEventListener("touchmove", onSnapTouchMove, { capture: true });
+    ["touchend", "touchcancel"].forEach((type) => window.removeEventListener(type, onSnapTouchEnd, { capture: true }));
+    window.removeEventListener("scroll", onSnapScroll);
+    clearTimeout(snapTimer);
+    cancelSnapGlide();
     ["touchstart", "touchend", "touchcancel"].forEach((type) => window.removeEventListener(type, countFingers, { capture: true }));
     cancelAnimationFrame(phoneFollowRaf);
     clearTimeout(assistTimer);
