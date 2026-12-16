@@ -153,7 +153,7 @@ function showPageNotice(text, { onClick = null, seconds = 12 } = {}) {
 // Quale versione del codice sta girando nel browser? Dopo un «Pull origin» il browser a volte tiene la vecchia, e da fuori non si vede. Sul tuo
 // computer (localhost, o la tua rete di casa) il titolo della scheda finisce col nome della versione, e il contatore di fluidità lo scrive nel
 // rapporto. Chi visita il sito pubblicato non vede niente. Va cambiato a mano a ogni modifica che si vuole poter riconoscere.
-const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni + pagina bloccata + scivolamento dolce + scorre anche con riduci movimento + scheda che si aggiorna + pagina ferma col pollice sulle foto + autoplay 5 s + rilascio fluido";
+const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni + pagina bloccata + scivolamento dolce + scorre anche con riduci movimento + scheda che si aggiorna + pagina ferma col pollice sulle foto + autoplay 5 s + rilascio fluido + rilascio più lento + autoplay 4,2 s";
 window.SITE_BUILD = SITE_BUILD;
 if (IS_AT_HOME) document.title = `${document.title} · ${SITE_BUILD}`;
 
@@ -614,11 +614,12 @@ const siteStore = (() => {
 /* -------------------------------------------------------------------------
    1. Costanti regolabili
    ------------------------------------------------------------------------- */
-const AUTOPLAY_DELAY = 3000;   // ms di pausa su ogni foto prima di avanzare (19 novembre: da 6000 a 3000, richiesta del proprietario; lo scorrimento, qui sotto, è rimasto di 6 s, dal 16 dicembre 5 s se parte da solo)
+const AUTOPLAY_DELAY = 3000;   // ms di pausa su ogni foto prima di avanzare (19 novembre: da 6000 a 3000, richiesta del proprietario; lo scorrimento, qui sotto, è rimasto di 6 s, dal 16 dicembre 5 s se parte da solo, poi 4,2 s)
 const TRANSITION_MS = 6000;    // durata dello slide orizzontale tra le foto (già coerente con --transition-ms in style.css)
 // 16 dicembre, dal telefono vero: «aumenta leggermente la velocità di transizione automatica». Solo lo scorrimento che parte da solo (autoplay) dura 5 s invece di 6 (un quinto più veloce);
 // le frecce e i clic nei margini restano di 6 s (TRANSITION_MS) e il pollice ha la sua durata. Si imposta sul riquadro come per il pollice (setAutoTiming in renderGallery).
-const AUTO_TRANSITION_MS = 5000;
+// 16 dicembre, sera tardi: «per la velocità automatica di scroll orizzontale, la aumenti un pochino. Adesso è un pochino lenta… vale anche per il sito desktop»: 5 s → 4,2 s (un sesto più veloce), per telefono e computer.
+const AUTO_TRANSITION_MS = 4200;
 // Il pollice comanda (13 dicembre, richiesta del proprietario: sul telefono lo scorrimento delle gallerie col pollice era troppo lento). Col dito la foto segue il pollice,
 // e quando si stacca continua alla velocità che aveva e si ferma al centro di una foto. Vedi «Il pollice comanda» in renderGallery.
 const SWIPE_FINGER = true;       // false: lo swipe di prima (un colpetto = una foto, con lo scorrimento di 6 s). Anche con ?swipe=old nell'indirizzo, per confrontarli
@@ -626,12 +627,16 @@ const SWIPE_SLOP_PX = 8;         // il gesto comincia dopo tanti px di movimento
 const SWIPE_FLING_MS = 220;      // dopo il rilascio la foto «va avanti» per tanto tempo alla velocità del pollice: arriva sulla foto più vicina a quel punto
 const SWIPE_FLICK_MIN_V = 0.45;  // px al ms (450 al secondo): un colpo più veloce di così cambia foto anche se il dito si è spostato di poco
 const SWIPE_MAX_SKIP = 4;        // foto al massimo che un solo colpo può far scorrere
-const SWIPE_MS_MIN = 140;        // durata dello scorrimento dopo il rilascio: da... (di norma 250-500 ms)
-const SWIPE_MS_MAX = 650;        // ...a
+const SWIPE_MS_MIN = 175;        // durata dello scorrimento dopo il rilascio: da... (di norma 300-650 ms)
+const SWIPE_MS_MAX = 800;        // ...a
+// 16 dicembre, sera tardi, dal telefono vero: «rallenta leggermente la velocità di scroll orizzontale quando trascino e lascio andare e passo alla foto successiva: l'arrivo è un pochino troppo veloce;
+// col pollice attaccato allo schermo va bene, è fluida». Misurato (dito vero simulato, 390 × 844): dopo un colpo medio o piano la foto, rilasciata, accelerava fino a 1,1-1,2 px al ms (il dito andava a 0,7-1,2)
+// e arrivava in 0,32-0,42 s. Ora ogni scorrimento dopo il rilascio dura SWIPE_PACE volte quello di prima: parte sempre dalla velocità del dito (nessuno scalino), il picco scende e l'arrivo è più lungo e più dolce.
+const SWIPE_PACE = 1.25;         // 1 = come prima del 16 dicembre sera; 1,25 = un quarto in più (un colpo medio: 0,32 → 0,40 s; una foto a metà, a dito fermo: 0,39 → 0,48 s)
 // 16 dicembre, sera, dal telefono vero: «migliora la fluidità del passaggio tra una foto e l'altra, specialmente quando esito un po' col pollice… adesso c'è uno scatto». Prima, a dito fermo
 // (o quasi), la foto al rilascio partiva comunque a 0,3 volte la velocità media (da 0 a 0,33 px al ms in un fotogramma) e arrivava al centro in 150 ms + 0,75 ms per px: un calcio, dopo l'esitazione.
 // Ora riparte dalla velocità che il dito aveva (da ferma, se il dito era fermo) e, più il dito era fermo, più dura (fino a SWIPE_REST_STRETCH in più): parte piano, accelera, frena piano.
-const SWIPE_REST_STRETCH = 0.35; // dito fermo: lo scorrimento verso il centro dura un terzo in più (una foto a metà: 0,29 → 0,39 s); dito veloce: come prima
+const SWIPE_REST_STRETCH = 0.35; // dito fermo: lo scorrimento verso il centro dura un terzo in più (una foto a metà: 0,29 → 0,39 s, e con SWIPE_PACE 0,49 s); dito veloce: come prima
 const SWIPE_EASE = [0.3, 0.6, 0.6, 1]; // «frena piano»: parte alla velocità del dito (matchedSlideCurve; con pendenza 2 è una frenata costante) e arriva a velocità zero
 const FINGER_SWIPE_ON = SWIPE_FINGER && !/[?&]swipe=old(&|$)/.test(location.search);
 // Telefono: la pagina di una galleria si ferma solo in due punti, in alto (l'inizio del testo) e in fondo (la foto intera, con la barra in basso). Vedi «Telefono: la pagina ha due sole posizioni».
@@ -5074,7 +5079,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     });
   }
 
-  /* ---- viewer foto: slide orizzontale, sosta di 3 s (AUTOPLAY_DELAY) + scorrimento di 6 s (TRANSITION_MS; 5 s quando parte da solo: AUTO_TRANSITION_MS) ----
+  /* ---- viewer foto: slide orizzontale, sosta di 3 s (AUTOPLAY_DELAY) + scorrimento di 6 s (TRANSITION_MS; 4,2 s quando parte da solo: AUTO_TRANSITION_MS) ----
      Questo scorrimento automatico tra le foto della galleria funziona
      sempre, sia per un progetto sia per core archive. Cambia solo cosa
      fanno le frecce: su un progetto portano al progetto precedente/
@@ -5180,7 +5185,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
       }
       return true;
     };
-    // Scorrimento del pollice (0,2-0,65 s): il riquadro cambia altezza in quel tempo, come la foto arriva. Una crescita più lenta (le curve qui sotto, da 2,3 s) lascerebbe
+    // Scorrimento del pollice (0,2-0,8 s): il riquadro cambia altezza in quel tempo, come la foto arriva. Una crescita più lenta (le curve qui sotto, da 2,3 s) lascerebbe
     // tagliato il fondo della foto per secondi dopo che è arrivata.
     if (touchSlide || fits(slideMs, slideCurve)) return { css: "", ms: slideMs };
     const ms = GROW_CANDIDATES_MS.find((candidate) => fits(candidate, GROW_CURVE)) || GROW_CALM_FLOOR_MS;
@@ -5427,7 +5432,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
      ogni fotogramma (dopo l'aggiornamento delle transizioni, prima del disegno) si guarda dov'è la barra adesso e si rimette la pagina
      a posto; in fondo si resta sull'ultimo punto possibile della pagina (lo stabilisce il browser: sugli schermi retina anche mezzo pixel). */
   const USER_INPUT_SETTLE_MS = 150; // l'utente ha finito il gesto (rotella, tasti) quando non ne arrivano più da questo tempo
-  const FRAME_QUIET_MS = 15000; // più del ciclo dell'autoplay (8 s dal 16 dicembre, 9 s dal 19 novembre, prima 12 s): chi scorre in su a leggere non viene riportato giù al giro dopo
+  const FRAME_QUIET_MS = 15000; // più del ciclo dell'autoplay (7,2 s dalla sera del 16 dicembre, 8 s prima, 9 s dal 19 novembre, prima 12 s): chi scorre in su a leggere non viene riportato giù al giro dopo
   const FRAME_APPROACH_MIN_MS = 600;
   const FRAME_APPROACH_MAX_MS = 1100;
   const FRAME_PHOTO_FIRST = true; // false: la barra sta sempre in fondo, anche se la cima di una foto alta resta fuori dalla finestra
@@ -6230,7 +6235,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
       speed = slideSpeedAt(slide, elapsed);
     }
 
-    if (touch) { setTouchTiming(touch.ms); touchSlide = true; } else { clearTouchTiming(); if (!user) setAutoTiming(AUTO_TRANSITION_MS); } // 6 s del foglio di stile (frecce, clic), 5 s se parte da solo, e col pollice la sua durata
+    if (touch) { setTouchTiming(touch.ms); touchSlide = true; } else { clearTouchTiming(); if (!user) setAutoTiming(AUTO_TRANSITION_MS); } // 6 s del foglio di stile (frecce, clic), 4,2 s se parte da solo, e col pollice la sua durata
     lastTransitionStart = now;
     if (touch) {
       isAnimating = false;
@@ -6672,13 +6677,14 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     const toward = dir ? Math.max(0, vSlots * dir) : 0; // velocità verso la foto di arrivo, posti al ms
     // Quanto dura lo scorrimento: se il dito andava abbastanza forte, la foto frena con regolarità dalla sua velocità fino a fermarsi proprio sul centro (2 × strada / velocità:
     // nessuno scalino al rilascio); se andava piano, o era fermo, è il «magnete» che la tira al centro, un po' più in fretta di come il dito la portava (150 ms + 0,75 ms per px) e,
-    // più il dito era fermo, più piano: fino a SWIPE_REST_STRETCH in più (16 dicembre: dopo un'esitazione il magnete partiva di colpo, «uno scatto»).
+    // più il dito era fermo, più piano: fino a SWIPE_REST_STRETCH in più (16 dicembre: dopo un'esitazione il magnete partiva di colpo, «uno scatto»). Il tutto SWIPE_PACE volte più lungo
+    // (16 dicembre, sera tardi: l'arrivo era «un pochino troppo veloce»); la velocità di partenza resta quella del dito (la curva si adatta in goTo: più lungo = coda più lunga, non partenza più lenta).
     let ms = SWIPE_MS_MIN;
     if (dPx > 1) {
       const magnet = 150 + 0.75 * dPx;
       const coast = toward * f.w > 0.05 ? (2 * dPx) / (toward * f.w) : Infinity;
       const still = 1 - clampNumber((toward * f.w * magnet) / dPx, 0, 1); // 1: dito fermo (o che torna indietro); 0: va almeno alla velocità media che serve
-      ms = clampNumber(Math.min(coast, magnet * (1 + SWIPE_REST_STRETCH * still)), SWIPE_MS_MIN, SWIPE_MS_MAX);
+      ms = clampNumber(Math.min(coast, magnet * (1 + SWIPE_REST_STRETCH * still)) * SWIPE_PACE, SWIPE_MS_MIN, SWIPE_MS_MAX);
     }
     const speed = dir * toward; // il binario riparte alla velocità del dito (da fermo, se il dito era fermo): nessuno scalino di velocità al rilascio
     const k = target - (leadClones.length + virt); // di quante foto si va, rispetto alla foto di arrivo di prima

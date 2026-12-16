@@ -1788,8 +1788,9 @@ async function checkStaleTab(context, base) {
   return problems;
 }
 
-// La velocità dello scorrimento che parte da solo (16 dicembre: «aumenta leggermente la velocità di transizione automatica»). L'avanzamento automatico fa scorrere le foto in 5 s
-// (AUTO_TRANSITION_MS); con le frecce o i clic nei margini lo scorrimento resta di 6 s (TRANSITION_MS), e col pollice dura quanto il gesto. Si misura quello che il browser fa davvero sul
+// La velocità dello scorrimento che parte da solo (16 dicembre: «aumenta leggermente la velocità di transizione automatica»; la sera tardi: «la aumenti un pochino, adesso è un pochino lenta»,
+// su telefono e computer). L'avanzamento automatico fa scorrere le foto in 4,2 s (AUTO_TRANSITION_MS; prima 5 s, prima ancora 6 s); con le frecce o i clic nei margini lo scorrimento resta
+// di 6 s (TRANSITION_MS), e col pollice dura quanto il gesto. Si misura quello che il browser fa davvero sul
 // nastro delle foto (la durata della transizione in corso, getAnimations) e quello che il foglio di stile gli dà (transition-duration): alla prima foto cambiata da sola, e subito dopo una freccia.
 // Il mouse resta fuori dalla galleria (sopra, l'avanzamento si ferma) e non si tocca niente fino al primo cambio.
 async function checkAutoSlideSpeed(context, base) {
@@ -1824,7 +1825,7 @@ async function checkAutoSlideSpeed(context, base) {
       problems.push(`su ${context.__profile}, l'avanzamento automatico non ha cambiato la foto nei primi 25 secondi: la velocità dello scorrimento non si è potuta misurare`);
     } else {
       const near = (v, to) => v != null && Math.abs(v - to) <= 25;
-      if (!near(out.first.css, 5000) || !near(out.first.real, 5000)) problems.push(`su ${context.__profile}, lo scorrimento che parte da solo non dura 5 s: il foglio di stile dice ${out.first.css} ms, la transizione vera ${out.first.real} ms`);
+      if (!near(out.first.css, 4200) || !near(out.first.real, 4200)) problems.push(`su ${context.__profile}, lo scorrimento che parte da solo non dura 4,2 s: il foglio di stile dice ${out.first.css} ms, la transizione vera ${out.first.real} ms`);
       if (!near(out.key.css, 6000) || !near(out.key.real, 6000)) problems.push(`su ${context.__profile}, lo scorrimento con la freccia non dura 6 s: il foglio di stile dice ${out.key.css} ms, la transizione vera ${out.key.real} ms`);
       console.log(`  [velocità automatica] ${context.__engine} ${context.__profile}: da solo ${out.first.css} ms (transizione vera ${out.first.real} ms, al ${(out.first.at / 1000).toFixed(1)}º secondo), con la freccia ${out.key.css} ms (vera ${out.key.real} ms)${problems.length ? ': PROBLEMI' : ': ok'}`);
     }
@@ -1916,6 +1917,9 @@ async function checkFingerSwipe(context, base) {
       // 9. il rilascio non ha scalini di velocità (16 dicembre, sera: «quando esito un po' col pollice… c'è uno scatto»). Si legge subito dopo il rilascio come è partito lo scorrimento (curva e durata
       // messe da goTo): a dito FERMO la foto riparte da ferma (pendenza di partenza ~0; prima partiva a 0,3 volte la velocità media, da 0 a 0,33 px/ms in un fotogramma) e dura di più (un terzo in più
       // del «magnete»); a dito VELOCE parte alla velocità che il dito aveva; e l'altezza del riquadro (foglio di stile) va con la STESSA curva e la stessa durata del binario.
+      // Sera tardi, «l'arrivo alla foto successiva è un pochino troppo veloce»: ogni scorrimento dopo il rilascio dura PACE volte quello di prima (SWIPE_PACE in app_v58.js), con la stessa velocità di
+      // partenza (la coda è più lunga, la partenza no): a dito fermo da 1,56 a 1,75 volte il «magnete» (prima da 1,25 a 1,4), a dito veloce PACE volte la frenata regolare (2 × strada / velocità).
+      const PACE = 1.25;
       const curveOf = (text) => { const m = /cubic-bezier\(\s*([-\d.e]+)\s*,\s*([-\d.e]+)\s*,\s*([-\d.e]+)\s*,\s*([-\d.e]+)\s*\)/.exec(text || ''); return m ? m.slice(1, 5).map(Number) : null; };
       const timing = () => ({ track: curveOf(tr.style.transitionTimingFunction) || [0.3, 0.6, 0.6, 1], box: curveOf(vp.style.getPropertyValue('--transition-ease')), ms: parseFloat(vp.style.getPropertyValue('--transition-ms')) });
       const same = (a, b) => Boolean(a && b) && a.every((v, i) => Math.abs(v - b[i]) < 1e-3);
@@ -1925,18 +1929,20 @@ async function checkFingerSwipe(context, base) {
       metrics.restSlope = tm.track[1] / tm.track[0]; metrics.restMs = tm.ms; metrics.restNominal = magnet;
       ok('dito fermo al rilascio: la velocità del dito è zero', L2 && L2.v === 0 && L2.speed === 0, `v ${L2 && L2.v} px/ms, partenza ${L2 && L2.speed}`);
       ok('dito fermo al rilascio: la foto riparte da ferma (pendenza di partenza della curva quasi 0, non 0,3)', tm.track[1] / tm.track[0] < 0.05, `pendenza ${(tm.track[1] / tm.track[0]).toFixed(3)}, curva ${tm.track.join(', ')}`);
-      ok('dito fermo al rilascio: dura almeno un quarto più del «magnete» (150 ms + 0,75 ms per px)', tm.ms >= 1.25 * magnet && tm.ms <= 1.4 * magnet + 1, `${tm.ms} ms su ${magnet.toFixed(0)} ms`);
+      ok('dito fermo al rilascio: dura da 1,56 a 1,75 volte il «magnete» (150 ms + 0,75 ms per px: un terzo in più a dito fermo e un quarto in più dal passo più lento)', tm.ms >= 1.25 * PACE * magnet && tm.ms <= 1.4 * PACE * magnet + 1, `${tm.ms} ms su ${magnet.toFixed(0)} ms`);
       ok('dito fermo al rilascio: l\'altezza del riquadro va con la stessa curva e la stessa durata del binario', same(tm.track, tm.box) && Math.abs(tm.ms - L2.ms) <= 1, `binario ${tm.track.join(', ')}; riquadro ${tm.box ? tm.box.join(', ') : 'nessuna'}; ${tm.ms} ms`);
       e = await rest(); ok('dito fermo al rilascio: si ferma al centro di una foto', centered(e), `posizione ${e.pos.toFixed(3)}, copie ${e.clones}`);
       s = e; await gesture(line(305, 85, 190, 12)); L2 = window.__fingerLast; tm = timing(); const dPx2 = Math.abs(L2.target - L2.pos) * L2.w; const v0 = (tm.track[1] / tm.track[0]) * (dPx2 / L2.ms); metrics.fastV = Math.abs(L2.v); metrics.fastV0 = v0;
       ok('dito veloce al rilascio: la foto riparte alla velocità del dito (senza scalino)', Math.abs(v0 - Math.abs(L2.v)) <= 0.15 * Math.abs(L2.v) + 0.05, `dito ${Math.abs(L2.v).toFixed(2)} px/ms, partenza ${v0.toFixed(2)} px/ms`);
+      const before2 = Math.min((2 * dPx2) / Math.abs(L2.v), 150 + 0.75 * dPx2); metrics.fastMs = L2.ms; metrics.fastBefore = before2; // (prima: il più corto tra la frenata regolare, 2 × strada / velocità, e il «magnete»)
+      ok('dito veloce al rilascio: lo scorrimento dura un quarto più di prima (il più corto tra la frenata regolare, 2 × strada / velocità, e il «magnete»), per un arrivo meno brusco', L2.ms >= (1 + (PACE - 1) * 0.6) * before2 && L2.ms <= (1 + (PACE - 1) * 1.4) * before2 + 2, `${L2.ms} ms; prima ne durava ${before2.toFixed(0)}`);
       ok('dito veloce al rilascio: l\'altezza del riquadro va con la stessa curva e la stessa durata del binario', same(tm.track, tm.box) && Math.abs(tm.ms - L2.ms) <= 1, `binario ${tm.track.join(', ')}; riquadro ${tm.box ? tm.box.join(', ') : 'nessuna'}`);
       e = await rest(); ok('dito veloce al rilascio: una foto avanti, al centro', step(s, e) === 1 && centered(e), `foto ${s.idx + 1}→${e.idx + 1}`);
       return { res, metrics };
     });
     if (out.skipped) { console.log(`  [pollice comanda] ${context.__engine} telefono: la galleria ha solo ${out.n} foto: non provato`); await page.close(); return problems; }
     out.res.filter((r) => !r.ok).forEach((r) => problems.push(`su telefono, «il pollice comanda»: ${r.name}${r.detail ? ` (${r.detail})` : ''}`));
-    console.log(`  [pollice comanda] ${context.__engine} telefono: ${out.res.length} prove, ${out.res.filter((r) => r.ok).length} ok; segue il dito di ${out.metrics.follow.toFixed(0)} px su 105, colpo veloce (${out.metrics.v} px/ms) ${out.metrics.skip} foto; rilascio a dito fermo: parte con pendenza ${out.metrics.restSlope.toFixed(2)} in ${out.metrics.restMs} ms (il «magnete» ne darebbe ${out.metrics.restNominal.toFixed(0)}), a dito veloce parte a ${out.metrics.fastV0.toFixed(2)} px/ms su ${out.metrics.fastV.toFixed(2)}${problems.length ? ': PROBLEMI' : ': ok'}`);
+    console.log(`  [pollice comanda] ${context.__engine} telefono: ${out.res.length} prove, ${out.res.filter((r) => r.ok).length} ok; segue il dito di ${out.metrics.follow.toFixed(0)} px su 105, colpo veloce (${out.metrics.v} px/ms) ${out.metrics.skip} foto; rilascio a dito fermo: parte con pendenza ${out.metrics.restSlope.toFixed(2)} in ${out.metrics.restMs} ms (il «magnete» ne darebbe ${out.metrics.restNominal.toFixed(0)}), a dito veloce parte a ${out.metrics.fastV0.toFixed(2)} px/ms su ${out.metrics.fastV.toFixed(2)} e dura ${out.metrics.fastMs} ms (prima ne durava ${out.metrics.fastBefore.toFixed(0)})${problems.length ? ': PROBLEMI' : ': ok'}`);
   } catch (e) {
     problems.push(`prova del pollice che comanda non riuscita (${context.__engine}): ${String(e.message).split('\n')[0]}`);
   }
