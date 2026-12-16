@@ -54,7 +54,10 @@
          per versione e mai in modifica (checkStaleTab, «[scheda vecchia]»: i tre motori, sito e ricaricamento finti); dal 16 dicembre, sulle foto, un gesto che non è chiaramente
          verticale (meno di 1,5 volte più su/giù che di lato) è delle foto: la pagina resta ferma, in fondo, per tutto il gesto, anche se il pollice sale o scende, e ogni movimento è annullato
          (checkPageSnap: i tre motori con eventi touch, Chromium anche col dito vero: di lato e poi su, un arco, una diagonale in giù); e lo scorrimento che parte da solo dura 5 s (le frecce
-         e i clic nei margini 6 s: checkAutoSlideSpeed, «[velocità automatica]»: la transizione vera e il foglio di stile, nei tre motori e nei due formati);
+         e i clic nei margini 6 s: checkAutoSlideSpeed, «[velocità automatica]»: la transizione vera e il foglio di stile, nei tre motori e nei due formati); dal 16 dicembre, sera, il passaggio
+         tra le foto col pollice incerto è fluido: a dito fermo la foto riparte da ferma e dura un terzo in più, a dito veloce parte alla velocità del dito, l'altezza del riquadro va con la stessa curva del
+         binario (checkFingerSwipe, tre motori), e con il dito vero la barra coi numeri non si sposta di più di 4 px sullo schermo mentre il pollice trascina, rilascia o riprende la foto, anche se la foto
+         vicina è più alta (checkReleaseSmooth, «[rilascio fluido]»: Chromium);
        - Home (dal 24 novembre): «core archive» ha la freccia «→» dopo il nome (nel CSS, il testo del collegamento resta «core archive»), sta su una riga,
          ha un po' di spazio sotto e NESSUNA riga orizzontale (scelta del proprietario: idea B dello schizzo, senza la riga);
        - pagina About: i paragrafi mostrati sono quelli di testi/about.txt (dal 19 novembre il sito legge quel file; prima mostrava una copia in
@@ -1628,8 +1631,8 @@ async function checkPageSnap(context, base) {
       lockRows.push(`in su dal fondo: pagina ${Math.round(dBotUp.y)}/${Math.round(blb)}, annullati ${prevBotUp.filter(Boolean).length}/${prevBotUp.length}`);
       // IL POLLICE TRASCINA UNA FOTO E SCARTA (16 dicembre: «appena faccio il movimento di trascinamento orizzontale, la pagina non deve poter scrollare verticalmente… ancorata al fondo pagina»).
       // Col dito vero e la pagina in fondo: un gesto che parte di lato e poi sale, un arco, una diagonale che scende (non il doppio più verticale che orizzontale: il pollice si arcua). La pagina non
-      // si muove per tutto il gesto (se la foto vicina è più bassa il fondo sale e la pagina lo segue, se è più alta resta dov'è), e dopo è in fondo; i movimenti sono tutti annullati e la foto segue il
-      // dito. Un gesto chiaramente verticale resta della pagina (a dito giù va in alto) e la foto non si muove. Prima: la diagonale in giù mandava la pagina in alto e la foto restava ferma.
+      // si allontana per tutto il gesto dal fondo (se la foto vicina è più bassa il fondo sale e la pagina lo segue; dal 16 dicembre, sera, anche se è più alta: il fondo scende e la pagina con lui, la barra
+      // non scivola più sotto lo schermo e non recupera di colpo al rilascio: checkReleaseSmooth), e dopo è in fondo; i movimenti sono tutti annullati e la foto segue il dito. Un gesto chiaramente verticale resta della pagina (a dito giù va in alto) e la foto non si muove. Prima: la diagonale in giù mandava la pagina in alto e la foto restava ferma.
       const trackX = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.photo-track')).transform).m41);
       const thumbRows = [];
       const thumb = async (name, parts, photoMoves) => {
@@ -1643,7 +1646,7 @@ async function checkPageSnap(context, base) {
         const after = await yNow(); const bAfter = await bottomNow();
         thumbRows.push(`${name}: pagina ${Math.round(y0)}→${Math.round(during.y)} a dito giù, ${Math.round(after.y)}/${Math.round(bAfter)} dopo, foto ${Math.round(moved)} px, annullati ${prev.filter(Boolean).length}/${prev.length}`);
         if (photoMoves) {
-          if (Math.abs(during.y - Math.min(y0, bDuring)) > 3 || Math.abs(after.y - bAfter) > 3) problems.push(`su telefono, col dito vero (${name}) mentre il pollice trascina la foto la pagina non resta in fondo: era a ${Math.round(y0)}, a dito giù ${Math.round(during.y)} (fondo ${Math.round(bDuring)}), dopo ${Math.round(after.y)} (fondo ${Math.round(bAfter)})${await why()}`);
+          if (Math.abs(during.y - bDuring) > 3 || Math.abs(after.y - bAfter) > 3) problems.push(`su telefono, col dito vero (${name}) mentre il pollice trascina la foto la pagina non resta in fondo: era a ${Math.round(y0)}, a dito giù ${Math.round(during.y)} (fondo ${Math.round(bDuring)}), dopo ${Math.round(after.y)} (fondo ${Math.round(bAfter)})${await why()}`);
           if (!prev.length || prev.some((v) => !v)) problems.push(`su telefono, col dito vero (${name}) i movimenti non sono stati annullati tutti (${prev.filter(Boolean).length} su ${prev.length}): il browser può scorrere la pagina da solo${await why()}`);
           if (Math.abs(moved) < 40) problems.push(`su telefono, col dito vero (${name}) la foto non ha seguito il dito (si è mossa di ${Math.round(moved)} px)${await why()}`);
         } else if (Math.abs(during.y) > 3 || Math.abs(moved) > 10) {
@@ -1910,13 +1913,128 @@ async function checkFingerSwipe(context, base) {
       const top = vp.getBoundingClientRect().top; const f = [...tr.children].find((fig) => Math.abs(fig.getBoundingClientRect().left - vp.getBoundingClientRect().left) < 2);
       if (!f) ok('a riposo una foto sta al centro del riquadro', false, 'nessuna foto allineata al riquadro');
       else { let b = f.getBoundingClientRect().bottom; f.querySelectorAll('.photo-frame, .caption-box').forEach((node) => { b = Math.max(b, node.getBoundingClientRect().bottom); }); ok('a riposo il riquadro ha l\'altezza della foto', Math.abs(state().h - (b - top)) < 1.5, `riquadro ${state().h.toFixed(1)} px, foto ${(b - top).toFixed(1)} px`); }
+      // 9. il rilascio non ha scalini di velocità (16 dicembre, sera: «quando esito un po' col pollice… c'è uno scatto»). Si legge subito dopo il rilascio come è partito lo scorrimento (curva e durata
+      // messe da goTo): a dito FERMO la foto riparte da ferma (pendenza di partenza ~0; prima partiva a 0,3 volte la velocità media, da 0 a 0,33 px/ms in un fotogramma) e dura di più (un terzo in più
+      // del «magnete»); a dito VELOCE parte alla velocità che il dito aveva; e l'altezza del riquadro (foglio di stile) va con la STESSA curva e la stessa durata del binario.
+      const curveOf = (text) => { const m = /cubic-bezier\(\s*([-\d.e]+)\s*,\s*([-\d.e]+)\s*,\s*([-\d.e]+)\s*,\s*([-\d.e]+)\s*\)/.exec(text || ''); return m ? m.slice(1, 5).map(Number) : null; };
+      const timing = () => ({ track: curveOf(tr.style.transitionTimingFunction) || [0.3, 0.6, 0.6, 1], box: curveOf(vp.style.getPropertyValue('--transition-ease')), ms: parseFloat(vp.style.getPropertyValue('--transition-ms')) });
+      const same = (a, b) => Boolean(a && b) && a.every((v, i) => Math.abs(v - b[i]) < 1e-3);
+      s = await rest(); pts = line(330, 190, 500, 8); await gesture(pts, 'nessuna'); await sleep(40);
+      fire('pointerup', 190, y0, pts[pts.length - 1][2] + 120); // (il dito si ferma 120 ms prima di staccarsi: più di 80 ms, la velocità è zero)
+      let L2 = window.__fingerLast; let tm = timing(); const dPx = Math.abs(L2.target - L2.pos) * L2.w; const magnet = 150 + 0.75 * dPx;
+      metrics.restSlope = tm.track[1] / tm.track[0]; metrics.restMs = tm.ms; metrics.restNominal = magnet;
+      ok('dito fermo al rilascio: la velocità del dito è zero', L2 && L2.v === 0 && L2.speed === 0, `v ${L2 && L2.v} px/ms, partenza ${L2 && L2.speed}`);
+      ok('dito fermo al rilascio: la foto riparte da ferma (pendenza di partenza della curva quasi 0, non 0,3)', tm.track[1] / tm.track[0] < 0.05, `pendenza ${(tm.track[1] / tm.track[0]).toFixed(3)}, curva ${tm.track.join(', ')}`);
+      ok('dito fermo al rilascio: dura almeno un quarto più del «magnete» (150 ms + 0,75 ms per px)', tm.ms >= 1.25 * magnet && tm.ms <= 1.4 * magnet + 1, `${tm.ms} ms su ${magnet.toFixed(0)} ms`);
+      ok('dito fermo al rilascio: l\'altezza del riquadro va con la stessa curva e la stessa durata del binario', same(tm.track, tm.box) && Math.abs(tm.ms - L2.ms) <= 1, `binario ${tm.track.join(', ')}; riquadro ${tm.box ? tm.box.join(', ') : 'nessuna'}; ${tm.ms} ms`);
+      e = await rest(); ok('dito fermo al rilascio: si ferma al centro di una foto', centered(e), `posizione ${e.pos.toFixed(3)}, copie ${e.clones}`);
+      s = e; await gesture(line(305, 85, 190, 12)); L2 = window.__fingerLast; tm = timing(); const dPx2 = Math.abs(L2.target - L2.pos) * L2.w; const v0 = (tm.track[1] / tm.track[0]) * (dPx2 / L2.ms); metrics.fastV = Math.abs(L2.v); metrics.fastV0 = v0;
+      ok('dito veloce al rilascio: la foto riparte alla velocità del dito (senza scalino)', Math.abs(v0 - Math.abs(L2.v)) <= 0.15 * Math.abs(L2.v) + 0.05, `dito ${Math.abs(L2.v).toFixed(2)} px/ms, partenza ${v0.toFixed(2)} px/ms`);
+      ok('dito veloce al rilascio: l\'altezza del riquadro va con la stessa curva e la stessa durata del binario', same(tm.track, tm.box) && Math.abs(tm.ms - L2.ms) <= 1, `binario ${tm.track.join(', ')}; riquadro ${tm.box ? tm.box.join(', ') : 'nessuna'}`);
+      e = await rest(); ok('dito veloce al rilascio: una foto avanti, al centro', step(s, e) === 1 && centered(e), `foto ${s.idx + 1}→${e.idx + 1}`);
       return { res, metrics };
     });
     if (out.skipped) { console.log(`  [pollice comanda] ${context.__engine} telefono: la galleria ha solo ${out.n} foto: non provato`); await page.close(); return problems; }
     out.res.filter((r) => !r.ok).forEach((r) => problems.push(`su telefono, «il pollice comanda»: ${r.name}${r.detail ? ` (${r.detail})` : ''}`));
-    console.log(`  [pollice comanda] ${context.__engine} telefono: ${out.res.length} prove, ${out.res.filter((r) => r.ok).length} ok; segue il dito di ${out.metrics.follow.toFixed(0)} px su 105, colpo veloce (${out.metrics.v} px/ms) ${out.metrics.skip} foto${problems.length ? ': PROBLEMI' : ': ok'}`);
+    console.log(`  [pollice comanda] ${context.__engine} telefono: ${out.res.length} prove, ${out.res.filter((r) => r.ok).length} ok; segue il dito di ${out.metrics.follow.toFixed(0)} px su 105, colpo veloce (${out.metrics.v} px/ms) ${out.metrics.skip} foto; rilascio a dito fermo: parte con pendenza ${out.metrics.restSlope.toFixed(2)} in ${out.metrics.restMs} ms (il «magnete» ne darebbe ${out.metrics.restNominal.toFixed(0)}), a dito veloce parte a ${out.metrics.fastV0.toFixed(2)} px/ms su ${out.metrics.fastV.toFixed(2)}${problems.length ? ': PROBLEMI' : ': ok'}`);
   } catch (e) {
     problems.push(`prova del pollice che comanda non riuscita (${context.__engine}): ${String(e.message).split('\n')[0]}`);
+  }
+  await page.close();
+  return problems;
+}
+
+// Il passaggio da una foto all'altra col pollice INCERTO (16 dicembre, sera, dal telefono vero: «controlla se riesci a migliorare la fluidità del passaggio tra una foto e l'altra, specialmente
+// quando esito un po' col pollice, non faccio uno swipe preciso. Adesso c'è un po' uno scatto, mentre deve essere sempre fluido»). Chromium, dito vero (CDP), Stills a 390 × 844 con la pagina
+// in fondo, su una foto la cui vicina è PIÙ ALTA (il riquadro cresce mentre il dito trascina: la pagina deve seguire il fondo). Fotogramma per fotogramma, col campione preso DOPO il disegno
+// (setTimeout dentro requestAnimationFrame: si legge quello che si vede), si guarda dove sta sullo schermo la barra coi numeri e le frecce, la pagina e il binario.
+// Misurato PRIMA (a621a93, stesso telefono simulato): la pagina non seguiva finché il dito era giù e per 250 ms dopo il suo ultimo movimento, poi recuperava tutto in un fotogramma: al rilascio
+// dopo un'esitazione la barra saltava di 16 px (foto vicina +40 px), 23 px (ferma al 60 %), 68 px (veloce poi lenta); riprendendo la foto mentre finiva di scorrere 34 px, due swipe
+// veloci di seguito 71 px; e a dito fermo la foto partiva a 0,33 px/ms in un fotogramma (23 px nei primi 50 ms, un calcio). Ora la pagina in fondo ci resta per tutto il gesto (la barra non si
+// muove di più di 1 px) e la foto riparte da ferma (10 px nei primi 50 ms). Gesti: (1) lenta, ferma al 60 % e poi si stacca; (2) veloce e poi lenta; (3) un colpo e subito il dito riprende la foto
+// mentre sta finendo e la riporta indietro; (4) due swipe veloci di seguito. Limiti: la barra non si sposta di più di SMOOTH_BAR_MAX_PX in tutto il gesto né di più di SMOOTH_BAR_STEP_PX da un
+// fotogramma all'altro, a fine gesto la pagina è in fondo, e dopo il rilascio del gesto (1) la foto ha fatto meno di SMOOTH_START_PX nei primi 50 ms.
+const SMOOTH_BAR_MAX_PX = 4;
+const SMOOTH_BAR_STEP_PX = 2.5;
+const SMOOTH_START_PX = 16;
+async function checkReleaseSmooth(context, base) {
+  const problems = [];
+  if (context.__profile !== 'telefono' || context.__engine !== 'chromium') return problems;
+  const page = await context.newPage();
+  try {
+    await page.goto(`${base}/${LIVE_URL ? '' : '?visitor'}${SWIPE_ROUTE}`, { waitUntil: 'load', timeout: 45000 });
+    await page.waitForSelector('.photo-track > figure.photo', { state: 'attached', timeout: 20000 });
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 12000 }).catch(() => {});
+    await page.waitForTimeout(SETTLE_MS);
+    const cdp = await context.newCDPSession(page);
+    let T0 = Date.now() / 1000;
+    const touchT = (type, x, y, tms) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }], timestamp: T0 + tms / 1000 });
+    await page.evaluate(() => {
+      const s = { rec: [], on: false, ups: [], downs: [], t0: 0 }; window.__rs = s;
+      window.addEventListener('pointerup', () => { s.ups.push(performance.now() - s.t0); }, { capture: true });
+      window.addEventListener('pointerdown', () => { s.downs.push(performance.now() - s.t0); }, { capture: true });
+      window.__rsStart = () => {
+        const tr = document.querySelector('.photo-track'); const vp = document.querySelector('.photo-viewport'); const bar = document.querySelector('.gallerybar');
+        s.rec = []; s.ups = []; s.downs = []; s.on = true; s.t0 = performance.now();
+        const sample = () => { if (s.on) s.rec.push([performance.now() - s.t0, new DOMMatrix(getComputedStyle(tr).transform).m41, vp.getBoundingClientRect().height, window.scrollY, bar.getBoundingClientRect().top]); };
+        const tick = () => { if (!s.on) return; setTimeout(sample, 0); requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      };
+      window.__rsStop = () => { s.on = false; return { rec: s.rec, ups: s.ups, downs: s.downs }; };
+    });
+    // com'è la galleria adesso: foto allineata (a riposo, senza copie), altezza di ogni foto (come la calcola il sito: la più bassa tra foto, cornice e didascalia)
+    const slots = () => page.evaluate(() => {
+      const tr = document.querySelector('.photo-track'); const vp = document.querySelector('.photo-viewport'); const vr = vp.getBoundingClientRect();
+      const figs = [...tr.children]; const real = figs.filter((f) => !f.classList.contains('photo-clone')); const lead = figs.findIndex((f) => !f.classList.contains('photo-clone'));
+      const h = (f) => { let b = f.getBoundingClientRect().bottom; f.querySelectorAll('.photo-frame, .caption-box').forEach((n) => { b = Math.max(b, n.getBoundingClientRect().bottom); }); return b - vr.top; };
+      const aligned = figs.findIndex((f) => Math.abs(f.getBoundingClientRect().left - vr.left) < 2);
+      return { n: real.length, clones: figs.length - real.length, idx: aligned < 0 ? -1 : (((aligned - lead) % real.length) + real.length) % real.length, hs: real.map(h), running: typeof tr.getAnimations === 'function' && tr.getAnimations().some((a) => a.playState === 'running') };
+    });
+    const still = async () => { let s = await slots(); for (let i = 0; i < 40 && (s.running || s.clones || s.idx < 0); i++) { await page.waitForTimeout(100); s = await slots(); } return s; };
+    const dragPrecise = async (x0) => { T0 = Date.now() / 1000; await touchT('touchStart', x0, 430, 0); for (let i = 1; i <= 12; i++) { await touchT('touchMove', x0 - 18.3 * i, 430, 16 * i); await page.waitForTimeout(13); } await touchT('touchEnd', x0 - 18.3 * 12, 430, 16 * 12 + 2); }; // 220 px in 190 ms
+    // porta la galleria su una foto la cui vicina (a sinistra del dito: la foto dopo) è più alta di almeno 20 px
+    const toTallerNext = async () => {
+      let s = await still();
+      const want = s.hs.map((h, i) => (s.hs[(i + 1) % s.n] - h >= 20 ? i : -1)).filter((i) => i >= 0);
+      if (!want.length) return null;
+      for (let g = 0; g < s.n + 2 && !want.includes(s.idx); g++) { await holdAutoplay(page); await dragPrecise(330); s = await still(); }
+      return want.includes(s.idx) ? s : null;
+    };
+    const atBottom = async () => { await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight + 1000)); await page.waitForTimeout(800); await holdAutoplay(page); };
+    const xAt = (R, t) => { for (let i = 1; i < R.length; i++) { if (R[i][0] >= t) { const a = R[i - 1]; const b = R[i]; return a[1] + ((b[1] - a[1]) * (t - a[0])) / Math.max(1e-6, b[0] - a[0]); } } return R[R.length - 1][1]; };
+    const gestures = [
+      ['lenta, ferma al 60 % e si stacca', async () => { T0 = Date.now() / 1000; let tt = 0; await touchT('touchStart', 330, 430, tt); for (let i = 1; i <= 44; i++) { tt += 16; await touchT('touchMove', 330 - (234 * i) / 44, 430, tt); await page.waitForTimeout(13); } await page.waitForTimeout(300); tt += 300; await touchT('touchEnd', 96, 430, tt); }],
+      ['veloce e poi lenta', async () => { T0 = Date.now() / 1000; let tt = 0; await touchT('touchStart', 330, 430, tt); for (let i = 1; i <= 9; i++) { tt += 16; await touchT('touchMove', 330 - (200 * i) / 9, 430, tt); await page.waitForTimeout(13); } for (let i = 1; i <= 15; i++) { tt += 16; await touchT('touchMove', 130 - (30 * i) / 15, 430, tt); await page.waitForTimeout(13); } tt += 16; await touchT('touchEnd', 100, 430, tt); }],
+      ['riprende la foto mentre finisce e la riporta indietro', async () => { await dragPrecise(330); await page.waitForTimeout(100); T0 = Date.now() / 1000; let tt = 0; await touchT('touchStart', 250, 430, tt); for (let i = 1; i <= 22; i++) { tt += 16; await touchT('touchMove', 250 + (70 * i) / 22, 430, tt); await page.waitForTimeout(13); } await page.waitForTimeout(250); tt += 250; await touchT('touchEnd', 320, 430, tt); }],
+      ['due swipe veloci di seguito', async () => { await dragPrecise(330); await page.waitForTimeout(60); await dragPrecise(330); }],
+    ];
+    const rows = []; let startMoved = null;
+    for (const [name, body] of gestures) {
+      await atBottom(); // (la galleria si vede, e il dito la trova: a pagina in fondo la foto sta tra 40 e 720 px)
+      const s0 = await toTallerNext();
+      if (!s0) { console.log('  [rilascio fluido] chromium telefono: nessuna foto di Stills ha la vicina più alta di 20 px: non provato'); await page.close(); return problems; }
+      await atBottom();
+      await page.evaluate(() => window.__rsStart()); await page.waitForTimeout(150);
+      await body();
+      await page.waitForTimeout(1500);
+      const out = await page.evaluate(() => window.__rsStop()); const end = await page.evaluate(() => ({ y: window.scrollY, max: document.documentElement.scrollHeight - window.innerHeight }));
+      const R = []; for (const r of out.rec) if (!R.length || r[0] - R[R.length - 1][0] >= 8) R.push(r); // (un solo campione per fotogramma)
+      if (R.length < 20) { problems.push(`su telefono, col dito vero, «${name}»: la registrazione fotogramma per fotogramma è troppo corta (${R.length} campioni)`); continue; }
+      let move = 0; let stepMax = 0;
+      for (let i = 0; i < R.length; i++) { move = Math.max(move, Math.abs(R[i][4] - R[0][4])); if (i) stepMax = Math.max(stepMax, Math.abs(R[i][4] - R[i - 1][4])); }
+      let line = `${name}: barra ${move.toFixed(1)} px (a fotogramma ${stepMax.toFixed(1)}), pagina ${Math.round(end.y)}/${Math.round(end.max)}`;
+      if (move > SMOOTH_BAR_MAX_PX) problems.push(`su telefono, col dito vero, «${name}»: la barra coi numeri e le frecce si sposta di ${move.toFixed(1)} px sullo schermo (al massimo ${SMOOTH_BAR_MAX_PX}): la pagina in fondo non resta in fondo mentre il riquadro cambia altezza (followPhoneBottom, drawFinger in js/app_v58.js)`);
+      if (stepMax > SMOOTH_BAR_STEP_PX) problems.push(`su telefono, col dito vero, «${name}»: la barra salta di ${stepMax.toFixed(1)} px da un fotogramma all'altro (al massimo ${SMOOTH_BAR_STEP_PX}): uno scatto`);
+      if (Math.abs(end.y - end.max) > 2) problems.push(`su telefono, col dito vero, «${name}»: a fine gesto la pagina non è in fondo (${Math.round(end.y)}, il fondo è ${Math.round(end.max)})`);
+      if (name.startsWith('lenta') && out.ups.length) {
+        const up = out.ups[out.ups.length - 1]; startMoved = Math.abs(xAt(R, up + 50) - xAt(R, up)); line += `, 50 ms dopo il rilascio la foto è andata ${startMoved.toFixed(0)} px`;
+        if (startMoved > SMOOTH_START_PX) problems.push(`su telefono, col dito vero, «${name}»: dopo il rilascio a dito fermo la foto parte di colpo (${startMoved.toFixed(0)} px nei primi 50 ms, al massimo ${SMOOTH_START_PX}): niente scatto, deve ripartire da ferma`);
+      }
+      rows.push(line);
+    }
+    console.log(`  [rilascio fluido] chromium telefono: Stills a 390 × 844, pagina in fondo, ${gestures.length} gesti col dito vero: ${rows.join(' · ')}${problems.length ? ': PROBLEMI' : ': ok'}`);
+  } catch (e) {
+    problems.push(`prova del rilascio fluido non riuscita (${context.__engine}): ${String(e.message).split('\n')[0]}`);
   }
   await page.close();
   return problems;
@@ -2202,7 +2320,7 @@ async function runEngine(engine, base, origin, routes) {
       if (route === NOCUT_ROUTE) { r.problems.push(...await checkPhotoNotCut(context, base)); r.problems.push(...await checkCaptionWeight(context, base)); }
       if (route === ABOUT_ROUTE) { r.problems.push(...await checkAboutText(context, base)); r.problems.push(...await checkGalleryTextZoom(context, base)); }
       if (route === ARCHIVE_ROUTE) r.problems.push(...await checkArchiveArrows(context, base));
-      if (route === REACH_ROUTE) { r.problems.push(...await checkReachBottom(context, base)); r.problems.push(...await checkFitToWindow(context, base)); r.problems.push(...await checkCanvasColour(context, base)); r.problems.push(...await checkPhoneSwipe(context, base)); r.problems.push(...await checkFingerSwipe(context, base)); r.problems.push(...await checkPageSnap(context, base)); r.problems.push(...await checkStaleTab(context, base)); r.problems.push(...await checkAutoSlideSpeed(context, base)); }
+      if (route === REACH_ROUTE) { r.problems.push(...await checkReachBottom(context, base)); r.problems.push(...await checkFitToWindow(context, base)); r.problems.push(...await checkCanvasColour(context, base)); r.problems.push(...await checkPhoneSwipe(context, base)); r.problems.push(...await checkFingerSwipe(context, base)); r.problems.push(...await checkReleaseSmooth(context, base)); r.problems.push(...await checkPageSnap(context, base)); r.problems.push(...await checkStaleTab(context, base)); r.problems.push(...await checkAutoSlideSpeed(context, base)); }
       if (route === PHONE_BOTTOM_ROUTE) r.problems.push(...await checkPhoneBottom(context, base));
       results.push({ engine, profile: profileName, route, problems: r.problems, metrics: r.metrics, shot: withShot && fs.existsSync(shotPath) ? shotPath : null });
     }

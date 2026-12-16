@@ -153,7 +153,7 @@ function showPageNotice(text, { onClick = null, seconds = 12 } = {}) {
 // Quale versione del codice sta girando nel browser? Dopo un «Pull origin» il browser a volte tiene la vecchia, e da fuori non si vede. Sul tuo
 // computer (localhost, o la tua rete di casa) il titolo della scheda finisce col nome della versione, e il contatore di fluidità lo scrive nel
 // rapporto. Chi visita il sito pubblicato non vede niente. Va cambiato a mano a ogni modifica che si vuole poter riconoscere.
-const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni + pagina bloccata + scivolamento dolce + scorre anche con riduci movimento + scheda che si aggiorna + pagina ferma col pollice sulle foto + autoplay 5 s";
+const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni + pagina bloccata + scivolamento dolce + scorre anche con riduci movimento + scheda che si aggiorna + pagina ferma col pollice sulle foto + autoplay 5 s + rilascio fluido";
 window.SITE_BUILD = SITE_BUILD;
 if (IS_AT_HOME) document.title = `${document.title} · ${SITE_BUILD}`;
 
@@ -628,7 +628,10 @@ const SWIPE_FLICK_MIN_V = 0.45;  // px al ms (450 al secondo): un colpo più vel
 const SWIPE_MAX_SKIP = 4;        // foto al massimo che un solo colpo può far scorrere
 const SWIPE_MS_MIN = 140;        // durata dello scorrimento dopo il rilascio: da... (di norma 250-500 ms)
 const SWIPE_MS_MAX = 650;        // ...a
-const SWIPE_MIN_SLOPE = 0.3;     // a dito fermo lo scatto verso il centro parte comunque a 0,3 volte la velocità media (e sale): niente attese
+// 16 dicembre, sera, dal telefono vero: «migliora la fluidità del passaggio tra una foto e l'altra, specialmente quando esito un po' col pollice… adesso c'è uno scatto». Prima, a dito fermo
+// (o quasi), la foto al rilascio partiva comunque a 0,3 volte la velocità media (da 0 a 0,33 px al ms in un fotogramma) e arrivava al centro in 150 ms + 0,75 ms per px: un calcio, dopo l'esitazione.
+// Ora riparte dalla velocità che il dito aveva (da ferma, se il dito era fermo) e, più il dito era fermo, più dura (fino a SWIPE_REST_STRETCH in più): parte piano, accelera, frena piano.
+const SWIPE_REST_STRETCH = 0.35; // dito fermo: lo scorrimento verso il centro dura un terzo in più (una foto a metà: 0,29 → 0,39 s); dito veloce: come prima
 const SWIPE_EASE = [0.3, 0.6, 0.6, 1]; // «frena piano»: parte alla velocità del dito (matchedSlideCurve; con pendenza 2 è una frenata costante) e arriva a velocità zero
 const FINGER_SWIPE_ON = SWIPE_FINGER && !/[?&]swipe=old(&|$)/.test(location.search);
 // Telefono: la pagina di una galleria si ferma solo in due punti, in alto (l'inizio del testo) e in fondo (la foto intera, con la barra in basso). Vedi «Telefono: la pagina ha due sole posizioni».
@@ -5096,9 +5099,10 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
   let warmTimer = null;
   // Per lo scorrimento del pollice durata e curva si cambiano con due variabili CSS sul riquadro (valgono per il binario e per l'altezza, che le usano nel foglio di stile) e si tolgono
   // appena finisce, o a ogni scorrimento che non è del pollice: autoplay, frecce e clic restano di 6 s.
-  function setTouchTiming(ms) {
+  // (La curva è quella con cui il binario riparte da dove si è, con la velocità che c'è: se l'altezza usasse un'altra curva il riquadro crescerebbe o calerebbe in anticipo o in ritardo sulla foto.)
+  function setTouchTiming(ms, curve = SWIPE_EASE) {
     viewport.style.setProperty("--transition-ms", `${Math.round(ms)}ms`);
-    viewport.style.setProperty("--transition-ease", `cubic-bezier(${SWIPE_EASE.join(", ")})`);
+    viewport.style.setProperty("--transition-ease", `cubic-bezier(${curve.map((v) => Math.round(v * 1e4) / 1e4).join(", ")})`);
     clearTimeout(touchTimingTimer);
     touchTimingTimer = setTimeout(clearTouchTiming, ms + 200);
   }
@@ -5920,8 +5924,20 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
   const PHONE_BOTTOM_QUIET_MS = 250;
   let phoneAtBottom = false;
   let fingersDown = 0;
+  // 16 dicembre, sera: «migliora la fluidità del passaggio tra una foto e l'altra… c'è uno scatto». Misurato (390 × 844, Stills, tocco vero): col pollice sulle foto la pagina era ferma per
+  // «dito giù» e per i 250 ms di strascico dei suoi movimenti, mentre il riquadro cambiava altezza (la foto vicina è più alta o più bassa): la barra in fondo scivolava sotto il bordo
+  // per tutto il trascinamento e, appena la pagina era libera, SALTAVA di colpo (14-23 px al rilascio dopo un'esitazione, fino a 69 px dopo un gesto veloce poi lento, in un fotogramma).
+  // Ma la pagina bloccata (onLockTouchMove) ignora il dito che trascina le foto: non è lui che la muove. Perciò finché il pollice trascina una foto, e finché la foto finisce di scorrere
+  // dopo il rilascio (photoHoldUntil), la pagina in fondo ci resta a ogni fotogramma, come con l'avanzamento automatico: la barra non si muove, sale o scende la foto. La presa finisce
+  // se la pagina deve muoversi per conto suo (uno scivolamento, glideSnap) o se un dito nuovo tocca fuori dalle foto, o un secondo dito (lo zoom): lì la pagina è del gesto che arriva.
+  // Un dito che riprende la foto mentre sta ancora finendo di scorrere (si tirano le foto una dietro l'altra) non la toglie: o è un gesto orizzontale, e la presa riparte, o verticale, e lo
+  // scivolamento della pagina la toglie.
+  let photoHoldUntil = 0;
   const readPhoneBottom = () => { phoneAtBottom = window.scrollY > 2 && pageMaxScroll() - window.scrollY <= PHONE_BOTTOM_PX; };
-  const countFingers = (e) => { fingersDown = e.touches ? e.touches.length : 0; };
+  const countFingers = (e) => {
+    fingersDown = e.touches ? e.touches.length : 0;
+    if (e.type === "touchstart" && (fingersDown > 1 || !viewport.contains(e.target))) photoHoldUntil = 0;
+  };
   // (dove la barra non si tiene ferma: telefono stretto, e schermo tattile anche largo come un telefono girato o un iPad: vedi barHoldBlocker)
   const touchScreenLayout = () => isMobileViewport() || (typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches);
   // La foto ha la precedenza sulla barra, come sul computer («foto sempre intera»): se la cima della foto si vede, la pagina non scende oltre il punto in cui
@@ -5938,7 +5954,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
   };
   const followPhoneBottom = () => {
     if (!phoneAtBottom || !touchScreenLayout() || isEditMode() || lightboxHold || document.hidden) return;
-    if (fingersDown > 0 || performance.now() - lastUserScrollAt < PHONE_BOTTOM_QUIET_MS) return;
+    if ((snapGliding || performance.now() >= photoHoldUntil) && (fingersDown > 0 || performance.now() - lastUserScrollAt < PHONE_BOTTOM_QUIET_MS)) return; // (la presa vale se la pagina non sta scivolando da sola)
     const targetY = Math.min(pageMaxScroll(), Math.max(window.scrollY, phoneFollowLimit())); // (mai verso l'alto; se la pagina si accorcia ci pensa il browser)
     if (targetY - window.scrollY > 0.5) setPageScroll(targetY);
   };
@@ -5997,6 +6013,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
   // va oltre il fondo e lascia al browser l'ultimo punto possibile (come l'inquadratura di serie: anche mezzo pixel su retina), così resta ancorata lì.
   function glideSnap(target) {
     cancelSnapGlide();
+    photoHoldUntil = 0; // la pagina si muove per conto suo (verso il suo punto): niente la riporta in fondo (vedi photoHoldUntil)
     const from = window.scrollY;
     const kind = target <= 0.5 ? "top" : Math.abs(target - snapBottomStop()) <= 1 ? "bottom" : "point";
     const destNow = () => (kind === "top" ? 0 : kind === "bottom" ? snapBottomStop() : target);
@@ -6253,6 +6270,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     }
     slideCurveOverride = curve === baseCurve ? null : curve;
     track.style.transitionTimingFunction = curve === baseCurve ? "" : `cubic-bezier(${curve.map((v) => Math.round(v * 1e4) / 1e4).join(", ")})`;
+    if (touch) setTouchTiming(ms, curve); // col pollice anche l'altezza del riquadro (foglio di stile) va con la stessa curva del binario: la foto cresce o cala di quanto arriva, senza anticipi né ritardi
     applyPosition({ position: to }); // verso la foto di arrivo (o la sua copia)
     if (sliding && typeof track.getAnimations === "function" && document.timeline && document.timeline.currentTime != null) {
       // Una transizione nuova parte «in attesa»: per uno o due fotogrammi mostra il suo punto di partenza, e a metà corsa sarebbe una sosta a ogni
@@ -6504,6 +6522,14 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     return bottom - top;
   }
 
+  // L'altezza del riquadro con la foto al punto "p" del binario (con la virgola: in proporzione tra le due foto vicine), da quelle misurate all'inizio del trascinamento.
+  function fingerHeightAt(f, p) {
+    const slot = Math.floor(p);
+    const h0 = f.heights.get(slot);
+    const h1 = f.heights.get(slot + 1);
+    return h0 != null && h1 != null ? h0 + (h1 - h0) * (p - slot) : null;
+  }
+
   // Il dito prende la galleria: il binario si ferma dov'è (anche a metà di uno scorrimento, di 6 s o di un colpo di prima), si aggiungono le copie ai due lati
   // (si arriva alla foto prima della prima e dopo l'ultima), e il riquadro si ferma all'altezza che ha.
   function beginFingerDrag(f, e) {
@@ -6548,7 +6574,10 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     viewportTarget = null;
     const heights = new Map();
     for (let slot = Math.floor(pos) - 1; slot <= Math.ceil(pos) + 1; slot++) { const h = slotBoxHeight(slot); if (h != null) heights.set(slot, h); }
-    Object.assign(f, { mode: "dito", w: width, pos0: pos, pos, xRef: e.clientX, heights, lastH: boxNow, raf: 0 });
+    Object.assign(f, { mode: "dito", w: width, pos0: pos, pos, xRef: e.clientX, heights, lastH: boxNow, hStart: boxNow, raf: 0 });
+    const hereH = fingerHeightAt(f, pos);
+    f.hOff = hereH == null ? 0 : boxNow - hereH; // (di quanto il riquadro, adesso, si scosta dall'altezza della foto in questo punto: di norma niente; se il dito riprende la foto a metà di uno scorrimento, un poco)
+    photoHoldUntil = Infinity; // il pollice trascina le foto: la pagina in fondo ci resta, anche se il riquadro cambia altezza (vedi photoHoldUntil)
     try { viewport.setPointerCapture(f.id); } catch (err) { /* un gesto non vero (prove automatiche): gli eventi arrivano lo stesso */ }
   }
 
@@ -6556,13 +6585,14 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     const f = finger;
     if (!f || f.mode !== "dito") return;
     f.raf = 0;
+    if (!snapGliding) photoHoldUntil = Infinity; // (finché il dito trascina la presa c'è, salvo uno scivolamento della pagina: a scivolamento finito riparte)
     track.style.transform = `translate3d(${-f.pos * f.w}px, 0, 0)`;
-    const slot = Math.floor(f.pos);
-    const h0 = f.heights.get(slot);
-    const h1 = f.heights.get(slot + 1);
-    if (h0 != null && h1 != null) {
-      const h = h0 + (h1 - h0) * (f.pos - slot);
-      if (Math.abs(h - f.lastH) >= 0.5) { viewport.style.height = `${h}px`; f.lastH = h; }
+    const here = fingerHeightAt(f, f.pos);
+    if (here != null) {
+      // L'altezza cambia a passi di pixel INTERI da quella di partenza: l'altezza della pagina e la sua posizione sono intere, e con le frazioni la barra in fondo tremerebbe di un pixel a ogni
+      // fotogramma (e a dito fermo, o con foto della stessa altezza, non cambierebbe niente: nessuna scrittura). Lo scarto di partenza (hOff) sfuma man mano che la foto si avvicina alla vicina.
+      const h = f.hStart + Math.round(here + f.hOff * (1 - Math.min(1, Math.abs(f.pos - f.pos0))) - f.hStart);
+      if (h !== f.lastH) { viewport.style.height = `${h}px`; f.lastH = h; followPhoneBottom(); } // la pagina in fondo segue subito, nello stesso fotogramma: la barra non si muove
     }
   }
 
@@ -6641,14 +6671,18 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     const dPx = dSlots * f.w;
     const toward = dir ? Math.max(0, vSlots * dir) : 0; // velocità verso la foto di arrivo, posti al ms
     // Quanto dura lo scorrimento: se il dito andava abbastanza forte, la foto frena con regolarità dalla sua velocità fino a fermarsi proprio sul centro (2 × strada / velocità:
-    // nessuno scalino al rilascio); se andava piano, o era fermo, è il «magnete» che la tira al centro, un po' più in fretta di come il dito la portava (150 ms + 0,75 ms per px).
+    // nessuno scalino al rilascio); se andava piano, o era fermo, è il «magnete» che la tira al centro, un po' più in fretta di come il dito la portava (150 ms + 0,75 ms per px) e,
+    // più il dito era fermo, più piano: fino a SWIPE_REST_STRETCH in più (16 dicembre: dopo un'esitazione il magnete partiva di colpo, «uno scatto»).
     let ms = SWIPE_MS_MIN;
     if (dPx > 1) {
+      const magnet = 150 + 0.75 * dPx;
       const coast = toward * f.w > 0.05 ? (2 * dPx) / (toward * f.w) : Infinity;
-      ms = clampNumber(Math.min(coast, 150 + 0.75 * dPx), SWIPE_MS_MIN, SWIPE_MS_MAX);
+      const still = 1 - clampNumber((toward * f.w * magnet) / dPx, 0, 1); // 1: dito fermo (o che torna indietro); 0: va almeno alla velocità media che serve
+      ms = clampNumber(Math.min(coast, magnet * (1 + SWIPE_REST_STRETCH * still)), SWIPE_MS_MIN, SWIPE_MS_MAX);
     }
-    const speed = dir * Math.max(toward, (SWIPE_MIN_SLOPE * dSlots) / ms);
+    const speed = dir * toward; // il binario riparte alla velocità del dito (da fermo, se il dito era fermo): nessuno scalino di velocità al rilascio
     const k = target - (leadClones.length + virt); // di quante foto si va, rispetto alla foto di arrivo di prima
+    photoHoldUntil = cancelled ? 0 : performance.now() + ms + 400; // finché la foto scorre (e per un poco dopo) la pagina in fondo ci resta; un gesto annullato dal browser è della pagina
     window.__fingerLast = { v: Math.round(v * 1000) / 1000, pos0: f.pos0, pos: f.pos, target, startSlot, k, ms: Math.round(ms), speed, w: f.w, cancelled }; // (per le prove automatiche e per leggere cosa ha deciso)
     fingerLog.push({ at: Date.now(), hash: location.hash, v: Math.round(v * 100) / 100, dx: Math.round((f.pos0 - f.pos) * f.w), photos: target - startSlot, ms: Math.round(ms), cancelled });
     if (fingerLog.length > 12) fingerLog.shift();
