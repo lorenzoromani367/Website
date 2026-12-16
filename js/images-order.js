@@ -96,12 +96,6 @@ window.IMAGE_ORDER = [
   "images/whitening/smile.jpg",
   "images/3 left.jpg",
   "images/complicity/blanket.JPG",
-  "images/endless circle/dancing.jpg",
-  "images/endless circle/disassembled-body.jpg",
-  "images/endless circle/employee-looking-outside-his-window.jpg",
-  "images/endless circle/springtime.jpg",
-  "images/endless circle/sunset-of-flower.jpg",
-  "images/endless circle/youre-ugly-catherine.jpg",
   "images/homes/epson0070-positive-2-2.JPG",
   "images/recognition-2.jpg",
   "images/stills/Oval pendant on a thin chain.JPG",
@@ -130,5 +124,11 @@ window.IMAGE_ORDER = [
   "images/recognition-11.jpg",
   "images/recognition-3.jpg",
   "images/recognition-7.jpg",
-  "images/stills/Remnant of a garment.JPG"
+  "images/stills/Remnant of a garment.JPG",
+  "images/larvae/dancing.jpg",
+  "images/larvae/disassembled-body.jpg",
+  "images/larvae/employee-looking-outside-his-window.jpg",
+  "images/larvae/springtime.jpg",
+  "images/larvae/sunset-of-flower.jpg",
+  "images/larvae/youre-ugly-catherine.jpg"
 ];
