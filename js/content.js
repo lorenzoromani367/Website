@@ -223,8 +223,8 @@ mobile: { width: "320px", height: "363px" },
     images: [{ caption: "", src: "images/paper-tape/rock.JPG", align: "left", offset: { x: 0, y: 52 }, width: "455.569px", zoomBox: { width: "714.016px", height: "916.76px" } }]
   },
   {
-    slug: "cement",
-    name: "Endless Circle",
+    slug: "larvae",
+    name: "Larvae",
         images: [
       { caption: "dancing", src: "images/cement/dancing.jpg", width: "361.643px", zoomBox: { width: "1519.8px", height: "1010.61px" } },
       { caption: "disassembled body", src: "images/cement/disassembled-body.jpg", width: "475.543px" },
