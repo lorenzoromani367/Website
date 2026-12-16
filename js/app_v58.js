@@ -153,7 +153,7 @@ function showPageNotice(text, { onClick = null, seconds = 12 } = {}) {
 // Quale versione del codice sta girando nel browser? Dopo un «Pull origin» il browser a volte tiene la vecchia, e da fuori non si vede. Sul tuo
 // computer (localhost, o la tua rete di casa) il titolo della scheda finisce col nome della versione, e il contatore di fluidità lo scrive nel
 // rapporto. Chi visita il sito pubblicato non vede niente. Va cambiato a mano a ogni modifica che si vuole poter riconoscere.
-const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni + pagina bloccata + scivolamento dolce + scorre anche con riduci movimento + scheda che si aggiorna";
+const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni + pagina bloccata + scivolamento dolce + scorre anche con riduci movimento + scheda che si aggiorna + pagina ferma col pollice sulle foto + autoplay 5 s";
 window.SITE_BUILD = SITE_BUILD;
 if (IS_AT_HOME) document.title = `${document.title} · ${SITE_BUILD}`;
 
@@ -614,8 +614,11 @@ const siteStore = (() => {
 /* -------------------------------------------------------------------------
    1. Costanti regolabili
    ------------------------------------------------------------------------- */
-const AUTOPLAY_DELAY = 3000;   // ms di pausa su ogni foto prima di avanzare (19 novembre: da 6000 a 3000, richiesta del proprietario; lo scorrimento, qui sotto, è rimasto di 6 s)
+const AUTOPLAY_DELAY = 3000;   // ms di pausa su ogni foto prima di avanzare (19 novembre: da 6000 a 3000, richiesta del proprietario; lo scorrimento, qui sotto, è rimasto di 6 s, dal 16 dicembre 5 s se parte da solo)
 const TRANSITION_MS = 6000;    // durata dello slide orizzontale tra le foto (già coerente con --transition-ms in style.css)
+// 16 dicembre, dal telefono vero: «aumenta leggermente la velocità di transizione automatica». Solo lo scorrimento che parte da solo (autoplay) dura 5 s invece di 6 (un quinto più veloce);
+// le frecce e i clic nei margini restano di 6 s (TRANSITION_MS) e il pollice ha la sua durata. Si imposta sul riquadro come per il pollice (setAutoTiming in renderGallery).
+const AUTO_TRANSITION_MS = 5000;
 // Il pollice comanda (13 dicembre, richiesta del proprietario: sul telefono lo scorrimento delle gallerie col pollice era troppo lento). Col dito la foto segue il pollice,
 // e quando si stacca continua alla velocità che aveva e si ferma al centro di una foto. Vedi «Il pollice comanda» in renderGallery.
 const SWIPE_FINGER = true;       // false: lo swipe di prima (un colpetto = una foto, con lo scorrimento di 6 s). Anche con ?swipe=old nell'indirizzo, per confrontarli
@@ -648,6 +651,12 @@ const PAGE_SNAP_ON = PAGE_SNAP && !/[?&]snap=off(&|$)/.test(location.search);
 // Dove non si può (il browser ha già cominciato a scorrere) resta l'aggancio a dito alzato. Vedi «Telefono: la pagina bloccata» in renderGallery.
 const PAGE_LOCK = true;          // false: la pagina segue il dito e si aggancia a dito alzato (com'era la mattina del 15 dicembre). Anche con ?snap=settle nell'indirizzo, per confrontare
 const LOCK_DECIDE_PX = 6;        // il dito si è mosso di tanti px: da lì si decide se il gesto è verticale (la pagina) oppure no (le foto, un tocco)
+// 16 dicembre, dal telefono vero: «quando trascino la foto in orizzontale posso col pollice scrollare verso l'alto: appena il pollice si muove in orizzontale la pagina deve essere ancorata in fondo».
+// Cosa si è riprodotto (Chromium, dito vero): un trascinamento delle foto in cui il pollice scende o sale un po' (un arco, una diagonale con poco più di verticale che di orizzontale) veniva letto
+// come «verticale» (|dy| > |dx|): il blocco mandava la pagina in alto e la foto non si muoveva. Cosa non si è riprodotto: la pagina che sale col pollice dopo un inizio orizzontale (Chromium non la
+// fa scorrere; su iPhone non so). Ora, sul riquadro delle foto, un gesto che non è chiaramente verticale (almeno LOCK_VERTICAL_RATIO volte più su/giù che di lato) è delle foto e TIENE FERMA la
+// pagina fino al dito alzato: ogni movimento seguente è annullato (anche verso l'alto), così nemmeno il browser può cominciare a scorrere. Fuori dalle foto vale la regola di prima.
+const LOCK_VERTICAL_RATIO = 1.5;
 const PAGE_LOCK_ON = PAGE_SNAP_ON && PAGE_LOCK && !/[?&]snap=settle(&|$)/.test(location.search);
 const MARQUEE_PX_PER_SEC = 3;  // velocità dello scorrimento del testo (computer). 24 novembre: DIMEZZATA, da 6 a 3 («rallenta la velocità dello scroll del testo della metà»)
 // Su telefono il carattere è più piccolo (12,5 px invece di 15,2: riga di 20,7 invece di 25,1 px), quindi alla stessa velocità in pixel
@@ -5062,7 +5071,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     });
   }
 
-  /* ---- viewer foto: slide orizzontale, sosta di 3 s (AUTOPLAY_DELAY) + scorrimento di 6 s (TRANSITION_MS) ----
+  /* ---- viewer foto: slide orizzontale, sosta di 3 s (AUTOPLAY_DELAY) + scorrimento di 6 s (TRANSITION_MS; 5 s quando parte da solo: AUTO_TRANSITION_MS) ----
      Questo scorrimento automatico tra le foto della galleria funziona
      sempre, sia per un progetto sia per core archive. Cambia solo cosa
      fanno le frecce: su un progetto portano al progetto precedente/
@@ -5092,6 +5101,10 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     viewport.style.setProperty("--transition-ease", `cubic-bezier(${SWIPE_EASE.join(", ")})`);
     clearTimeout(touchTimingTimer);
     touchTimingTimer = setTimeout(clearTouchTiming, ms + 200);
+  }
+  // Lo scorrimento che parte da solo (autoplay) dura AUTO_TRANSITION_MS: si cambia solo la durata, la curva resta quella del foglio di stile. La toglie clearTouchTiming a ogni scorrimento dopo.
+  function setAutoTiming(ms) {
+    viewport.style.setProperty("--transition-ms", `${Math.round(ms)}ms`);
   }
   function clearTouchTiming() {
     clearTimeout(touchTimingTimer);
@@ -5410,7 +5423,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
      ogni fotogramma (dopo l'aggiornamento delle transizioni, prima del disegno) si guarda dov'è la barra adesso e si rimette la pagina
      a posto; in fondo si resta sull'ultimo punto possibile della pagina (lo stabilisce il browser: sugli schermi retina anche mezzo pixel). */
   const USER_INPUT_SETTLE_MS = 150; // l'utente ha finito il gesto (rotella, tasti) quando non ne arrivano più da questo tempo
-  const FRAME_QUIET_MS = 15000; // più del ciclo dell'autoplay (9 s dal 19 novembre, prima 12 s): chi scorre in su a leggere non viene riportato giù al giro dopo
+  const FRAME_QUIET_MS = 15000; // più del ciclo dell'autoplay (8 s dal 16 dicembre, 9 s dal 19 novembre, prima 12 s): chi scorre in su a leggere non viene riportato giù al giro dopo
   const FRAME_APPROACH_MIN_MS = 600;
   const FRAME_APPROACH_MAX_MS = 1100;
   const FRAME_PHOTO_FIRST = true; // false: la barra sta sempre in fondo, anche se la cima di una foto alta resta fuori dalla finestra
@@ -6072,6 +6085,9 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
      comanda), due dita (lo zoom), un dito che parte da un punto con un gesto suo (il testo scorrevole, le maniglie: touch-action none), una pagina che sta quasi tutta nello schermo, un
      movimento che il browser ha già cominciato (touchmove non annullabile): lì resta l'aggancio a dito alzato di sopra. Se il blocco non muove la pagina (lockBroken: dopo 0,4 s la pagina è
      dov'era) si torna all'aggancio a dito alzato per il resto della visita, e il gesto non resta bloccato. Un tocco che ferma uno scivolamento senza diventare un gesto lo fa ripartire.
+     Dal 16 dicembre, SULLE FOTO: il gesto è della pagina solo se è chiaramente verticale (|dy| ≥ LOCK_VERTICAL_RATIO · |dx|); altrimenti è delle foto e la pagina resta ferma, ancorata dove sta
+     (in fondo, di solito), fino al dito alzato: ogni movimento seguente è annullato (holdPage), anche se il pollice trascinando sale o scende; se quel tocco aveva fermato uno scivolamento,
+     la pagina riparte subito verso il suo punto (lockResume) mentre le foto scorrono. Il dito del trascinamento delle foto (onFingerMove) segue la stessa decisione (lockGesture.dir).
      Con ?snap=settle nell'indirizzo, o PAGE_LOCK = false, vale la versione di sopra (pagina che segue il dito e si aggancia a dito alzato). */
   // Un dito che parte da una superficie con un gesto suo (il testo scorrevole si trascina, le maniglie di modifica) non è un gesto della pagina.
   const ownGestureSurface = (node) => {
@@ -6089,12 +6105,12 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     if (!e.touches || e.touches.length !== 1) { lockGesture = { decided: true, claimed: false }; return; } // due dita: lo zoom è del browser
     if (ownGestureSurface(e.target)) { lockGesture = { decided: true, claimed: false }; noteLock({ claimed: false, why: "il dito parte dal testo scorrevole o da una maniglia (gesto suo)" }); return; }
     const t = e.touches[0];
-    lockGesture = { x0: t.clientX, y0: t.clientY, decided: false, claimed: false };
+    lockGesture = { x0: t.clientX, y0: t.clientY, decided: false, claimed: false, onPhoto: Boolean(viewport.contains(e.target)), holdPage: false, dir: null };
   };
   const onLockTouchMove = (e) => {
     const g = lockGesture;
     if (!g) return;
-    if (e.touches && e.touches.length > 1) { g.decided = true; g.claimed = false; return; }
+    if (e.touches && e.touches.length > 1) { g.decided = true; g.claimed = false; g.holdPage = false; return; } // (arriva il secondo dito: lo zoom è del browser, la pagina non si tiene più)
     if (!g.decided) {
       const t = e.touches && e.touches[0];
       if (!t) return;
@@ -6103,7 +6119,22 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
       if (Math.max(Math.abs(dx), Math.abs(dy)) < LOCK_DECIDE_PX) return; // ancora fermo: non si sa
       g.decided = true;
       const info = { dx: Math.round(dx), dy: Math.round(dy) };
-      if (Math.abs(dy) <= Math.abs(dx)) { noteLock({ claimed: false, why: "gesto orizzontale (le foto)", ...info }); return; }
+      // Sulle foto il gesto è della pagina solo se è chiaramente verticale; fuori dalle foto, più verticale che orizzontale e basta (come prima)
+      const vertical = g.onPhoto ? Math.abs(dy) >= LOCK_VERTICAL_RATIO * Math.abs(dx) : Math.abs(dy) > Math.abs(dx);
+      g.dir = vertical ? "v" : "h";
+      if (!vertical) {
+        if (g.onPhoto) {
+          // Il pollice trascina la foto: la pagina resta dov'è (in fondo, di solito) fino al dito alzato, anche se il pollice sale o scende. Se questo tocco aveva fermato uno scivolamento
+          // (la pagina andava al suo punto), lo scivolamento riparte subito: la pagina arriva al suo punto mentre le foto scorrono, non solo a dito alzato.
+          g.holdPage = true;
+          noteLock({ claimed: false, held: true, why: "gesto orizzontale (le foto): la pagina resta ferma finché il dito è giù", ...info });
+          if (e.cancelable) e.preventDefault();
+          if (lockResume !== null) { const resumeTo = lockResume; lockResume = null; if (snapActive() && Math.abs(window.scrollY - resumeTo) > SNAP_TOL_PX) glideSnap(resumeTo); }
+        } else {
+          noteLock({ claimed: false, why: "gesto orizzontale (le foto)", ...info });
+        }
+        return;
+      }
       if (!e.cancelable) { noteLock({ claimed: false, why: "il browser ha già cominciato a scorrere (non annullabile): vale l'aggancio a dito alzato", ...info }); return; }
       const bottom = snapBottomStop();
       if (bottom < 60) { noteLock({ claimed: false, why: "pagina quasi tutta nello schermo", ...info }); return; }
@@ -6130,7 +6161,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
         }
       }
     }
-    if (g.claimed && e.cancelable) e.preventDefault(); // il browser non fa scorrere la pagina: la porta lo scivolamento
+    if ((g.claimed || g.holdPage) && e.cancelable) e.preventDefault(); // il browser non fa scorrere la pagina: la porta lo scivolamento (o resta ferma, se il pollice trascina una foto)
   };
   const onLockTouchEnd = () => {
     const g = lockGesture;
@@ -6182,7 +6213,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
       speed = slideSpeedAt(slide, elapsed);
     }
 
-    if (touch) { setTouchTiming(touch.ms); touchSlide = true; } else clearTouchTiming(); // 6 s del foglio di stile, tranne che col pollice
+    if (touch) { setTouchTiming(touch.ms); touchSlide = true; } else { clearTouchTiming(); if (!user) setAutoTiming(AUTO_TRANSITION_MS); } // 6 s del foglio di stile (frecce, clic), 5 s se parte da solo, e col pollice la sua durata
     lastTransitionStart = now;
     if (touch) {
       isAnimating = false;
@@ -6564,7 +6595,14 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
       const dx = e.clientX - f.x0;
       const dy = e.clientY - f.y0;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_SLOP_PX) return;
-      if (Math.abs(dx) <= Math.abs(dy)) { f.mode = "pagina"; return; } // più verticale che orizzontale: scorre la pagina, come sempre
+      // Foto o pagina? Con la pagina bloccata decide lei, per prima e con la stessa regola (onLockTouchMove): se ha già deciso il gesto è quello (e se ha deciso «orizzontale» la pagina sta
+      // ferma finché il dito è giù); se il primo movimento ha saltato la sua soglia si decide qui con la sua stessa regola; senza il blocco (tablet, ?snap=settle…) vale la regola di sempre.
+      const g = lockGesture;
+      let horizontal;
+      if (g && g.dir) horizontal = g.dir === "h";
+      else if (g && !g.decided && g.onPhoto) horizontal = Math.abs(dy) < LOCK_VERTICAL_RATIO * Math.abs(dx);
+      else horizontal = Math.abs(dx) > Math.abs(dy);
+      if (!horizontal) { f.mode = "pagina"; return; } // più verticale che orizzontale: scorre la pagina, come sempre
       beginFingerDrag(f, e);
     }
     f.samples.push({ t: e.timeStamp, x: e.clientX });

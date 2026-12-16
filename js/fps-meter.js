@@ -206,7 +206,7 @@
     const locks = window.__lockLog;
     if (Array.isArray(locks)) {
       lines.push(locks.length
-        ? `Pagina bloccata (telefono), ultimi gesti (${locks.length}): ` + locks.slice(-8).reverse().map((g) => `${g.claimed ? "PRESO" : "lasciato al browser"}: ${g.why}${g.from !== undefined ? ` (da ${g.from} a ${g.to} px)` : ""}${g.dy !== undefined ? ` [dito ${g.dx > 0 ? "+" : ""}${g.dx}, ${g.dy > 0 ? "+" : ""}${g.dy} px]` : ""}`).join(" | ")
+        ? `Pagina bloccata (telefono), ultimi gesti (${locks.length}): ` + locks.slice(-8).reverse().map((g) => `${g.claimed ? "PRESO" : g.held ? "TENUTA FERMA" : "lasciato al browser"}: ${g.why}${g.from !== undefined ? ` (da ${g.from} a ${g.to} px)` : ""}${g.dy !== undefined ? ` [dito ${g.dx > 0 ? "+" : ""}${g.dx}, ${g.dy > 0 ? "+" : ""}${g.dy} px]` : ""}`).join(" | ")
         : "Pagina bloccata (telefono): nessun gesto da quando la pagina è aperta (se hai toccato la galleria da un telefono e qui non c'è niente, la pagina non ha il codice nuovo: ricaricare)");
     }
     // Il controllo della versione (tornando nella scheda): cosa ha trovato l'ultima volta (app_v58.js, «Una scheda rimasta aperta»)

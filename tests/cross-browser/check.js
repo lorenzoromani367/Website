@@ -51,7 +51,10 @@
          fondo se la pagina è scesa, in alto se è salita (checkPageSnap: i tre motori con tocchi e scorrimenti scritti nella prova, Chromium anche con il tocco vero); e dalla sera
          del 15 dicembre la pagina è BLOCCATA: il primo movimento in verticale del dito viene annullato (il browser non scorre) e la pagina va da sola, a dito ancora giù, all'altro punto
          (checkPageSnap, «[pagina bloccata]»: i tre motori con eventi touch annullabili, Chromium anche col dito vero; e lo scivolamento piano: dura 0,6-1,3 s, al massimo 1,6 px al ms, niente scatto nei primi 100 ms, arriva in fondo anche se la foto cambia, e anche con «riduci movimento» attivo: «[riduci movimento]»); una scheda rimasta aperta con la versione vecchia si ricarica da sola quando ci si torna, una volta
-         per versione e mai in modifica (checkStaleTab, «[scheda vecchia]»: i tre motori, sito e ricaricamento finti);
+         per versione e mai in modifica (checkStaleTab, «[scheda vecchia]»: i tre motori, sito e ricaricamento finti); dal 16 dicembre, sulle foto, un gesto che non è chiaramente
+         verticale (meno di 1,5 volte più su/giù che di lato) è delle foto: la pagina resta ferma, in fondo, per tutto il gesto, anche se il pollice sale o scende, e ogni movimento è annullato
+         (checkPageSnap: i tre motori con eventi touch, Chromium anche col dito vero: di lato e poi su, un arco, una diagonale in giù); e lo scorrimento che parte da solo dura 5 s (le frecce
+         e i clic nei margini 6 s: checkAutoSlideSpeed, «[velocità automatica]»: la transizione vera e il foglio di stile, nei tre motori e nei due formati);
        - Home (dal 24 novembre): «core archive» ha la freccia «→» dopo il nome (nel CSS, il testo del collegamento resta «core archive»), sta su una riga,
          ha un po' di spazio sotto e NESSUNA riga orizzontale (scelta del proprietario: idea B dello schizzo, senza la riga);
        - pagina About: i paragrafi mostrati sono quelli di testi/about.txt (dal 19 novembre il sito legge quel file; prima mostrava una copia in
@@ -1514,6 +1517,46 @@ async function checkPageSnap(context, base) {
       if (text) { await put(0); r = await swipe(text, 0, -60); ok('il dito che parte dal testo scorrevole (gesto suo): non annullato, la pagina non si muove', !r.prevented.some(Boolean) && at(r.end, 0), `annullati ${r.prevented.filter(Boolean).length}/5, fine ${r.end.toFixed(0)}`); }
       await put(0); r = await swipe(body, 0, -40, { cancelable: false }); ok('movimento che il browser ha già cominciato (non annullabile): non si tocca, la pagina non va da sola', !r.prevented.some(Boolean) && at(r.during, 0), `a dito giù ${r.during.toFixed(0)}`);
       await put(0); r = await swipe(body, 0, -4); ok('un colpetto di 4 px non decide niente', !r.prevented.some(Boolean) && at(r.end, 0), `annullati ${r.prevented.filter(Boolean).length}/5, fine ${r.end.toFixed(0)}`);
+      // IL GESTO ORIZZONTALE SULLE FOTO (16 dicembre: «appena faccio il movimento di trascinamento orizzontale, la pagina non deve poter scrollare verticalmente, cioè tornare in alto… deve essere
+      // ancorata al fondo pagina»). Sul riquadro delle foto un gesto è della pagina solo se è CHIARAMENTE verticale (almeno LOCK_VERTICAL_RATIO volte più su/giù che di lato): altrimenti è delle foto
+      // e per tutto il gesto la pagina resta dov'è, ogni movimento annullato, anche se il pollice trascinando sale o scende. Fuori dalle foto vale la regola di prima.
+      const vp = document.querySelector('.photo-viewport');
+      const path = async (el, pts, { hold = 0, end = true, cancelable = true } = {}) => {
+        el.dispatchEvent(mk('touchstart', fingers(1, 200, 600), false));
+        const prevented = [];
+        for (const [dx, dy] of pts) { const ev = mk('touchmove', fingers(1, 200 + dx, 600 + dy), cancelable); el.dispatchEvent(ev); prevented.push(ev.defaultPrevented); await sleep(16); }
+        if (hold) await sleep(hold);
+        const during = window.scrollY;
+        if (end) { el.dispatchEvent(mk('touchend', [], false)); await sleep(900); }
+        return { prevented, during, end: window.scrollY };
+      };
+      const thumbUp = [[-20, 0], [-40, 0], [-60, -10], [-70, -40], [-75, -80], [-80, -120]]; // di lato, e poi il pollice sale
+      const thumbDown = [[-20, 0], [-40, 0], [-60, 10], [-70, 40], [-75, 80], [-80, 120]]; // di lato, e poi il pollice scende
+      const arc = Array.from({ length: 6 }, (_, i) => [-7 * (i + 1), -8 * (i + 1)]); // in diagonale, un po' più su che di lato (1,14 volte: sotto 1,5)
+      const heldInfo = (x, to) => `annullati ${x.prevented.filter(Boolean).length}/${x.prevented.length}, a dito giù ${x.during.toFixed(0)}, dopo ${x.end.toFixed(0)} (deve stare a ${to.toFixed(0)})`;
+      b = bottomNow(); await put(b); r = await path(vp, thumbUp, { hold: 300 });
+      ok('sulle foto, dal fondo: di lato e poi il pollice sale: la pagina resta in fondo e i movimenti sono annullati', r.prevented.every(Boolean) && at(r.during, b) && at(r.end, b), heldInfo(r, b));
+      b = bottomNow(); await put(b); r = await path(vp, thumbDown, { hold: 300 });
+      ok('sulle foto, dal fondo: di lato e poi il pollice scende: la pagina resta in fondo, non torna in alto', r.prevented.every(Boolean) && at(r.during, b) && at(r.end, b), heldInfo(r, b));
+      await put(0); r = await path(vp, thumbUp, { hold: 300 });
+      ok('sulle foto, dall\'alto: di lato e poi il pollice sale: la pagina resta in alto, non scende da sola', r.prevented.every(Boolean) && at(r.during, 0) && at(r.end, 0), heldInfo(r, 0));
+      await put(0); r = await path(vp, arc, { hold: 300 });
+      ok('sulle foto, in diagonale (più su che di lato, non il doppio): è delle foto, la pagina resta ferma', r.prevented.every(Boolean) && at(r.during, 0) && at(r.end, 0), heldInfo(r, 0));
+      await put(0); r = await path(body, arc, { hold: 1500, end: false });
+      ok('la stessa diagonale fuori dalle foto: vale la regola di prima, la pagina va in fondo', r.prevented.every(Boolean) && at(r.during, bottomNow()), heldInfo(r, bottomNow()));
+      body.dispatchEvent(mk('touchend', [], false)); await sleep(300);
+      await put(0); r = await path(vp, [[2, -12], [4, -24], [6, -36], [8, -48], [10, -60]], { hold: 1500, end: false });
+      ok('sulle foto, un gesto chiaramente verticale è della pagina: va in fondo', r.prevented.every(Boolean) && at(r.during, bottomNow()), heldInfo(r, bottomNow()));
+      vp.dispatchEvent(mk('touchend', [], false)); await sleep(300);
+      await put(0); r = await path(vp, [[-20, 0], [-40, -10]], { cancelable: false });
+      ok('sulle foto, movimenti che il browser ha già cominciato (non annullabili): non si tocca niente, la pagina non va da sola', !r.prevented.some(Boolean) && at(r.end, 0), heldInfo(r, 0));
+      // un tocco sulle foto ferma lo scivolamento della pagina; se diventa un gesto orizzontale lo scivolamento riparte subito, e la pagina arriva in fondo mentre il pollice trascina le foto
+      await put(0); b = bottomNow();
+      body.dispatchEvent(mk('touchstart', fingers(1, 200, 600), false)); body.dispatchEvent(mk('touchmove', fingers(1, 200, 560), true)); body.dispatchEvent(mk('touchmove', fingers(1, 200, 520), true)); body.dispatchEvent(mk('touchend', [], false));
+      await sleep(180); const flyH = window.scrollY;
+      r = await path(vp, [[-20, 0], [-40, 0], [-60, 0]], { hold: 1700, end: false });
+      ok('un tocco sulle foto ferma lo scivolamento e diventa orizzontale: la pagina riparte subito e arriva in fondo a dito ancora giù', flyH > 5 && flyH < b - 5 && r.prevented.every(Boolean) && at(r.during, bottomNow()), `in volo ${flyH.toFixed(0)}, ${heldInfo(r, bottomNow())}`);
+      vp.dispatchEvent(mk('touchend', [], false)); await sleep(300);
       // un tocco mentre la pagina scivola la ferma, e se è solo un tocco a dito alzato la pagina riparte verso il suo punto
       await put(0); b = bottomNow();
       body.dispatchEvent(mk('touchstart', fingers(1, 200, 600), false)); body.dispatchEvent(mk('touchmove', fingers(1, 200, 560), true)); body.dispatchEvent(mk('touchmove', fingers(1, 200, 520), true)); body.dispatchEvent(mk('touchend', [], false));
@@ -1583,6 +1626,38 @@ async function checkPageSnap(context, base) {
       const dBotUp = await holdSwipe(195, 600, 500, 300, 300); const prevBotUp = await page.evaluate(() => window.__prevented.slice()); const blb = await bottomNow();
       if (Math.abs(dBotUp.y - blb) > 2 || !prevBotUp.length || prevBotUp.some((v) => !v)) problems.push(`su telefono, con il dito vero in su dal fondo la pagina si è mossa (${Math.round(dBotUp.y)}, il fondo è ${Math.round(blb)}) o i movimenti non sono stati annullati (${prevBotUp.filter(Boolean).length} su ${prevBotUp.length})`);
       lockRows.push(`in su dal fondo: pagina ${Math.round(dBotUp.y)}/${Math.round(blb)}, annullati ${prevBotUp.filter(Boolean).length}/${prevBotUp.length}`);
+      // IL POLLICE TRASCINA UNA FOTO E SCARTA (16 dicembre: «appena faccio il movimento di trascinamento orizzontale, la pagina non deve poter scrollare verticalmente… ancorata al fondo pagina»).
+      // Col dito vero e la pagina in fondo: un gesto che parte di lato e poi sale, un arco, una diagonale che scende (non il doppio più verticale che orizzontale: il pollice si arcua). La pagina non
+      // si muove per tutto il gesto (se la foto vicina è più bassa il fondo sale e la pagina lo segue, se è più alta resta dov'è), e dopo è in fondo; i movimenti sono tutti annullati e la foto segue il
+      // dito. Un gesto chiaramente verticale resta della pagina (a dito giù va in alto) e la foto non si muove. Prima: la diagonale in giù mandava la pagina in alto e la foto restava ferma.
+      const trackX = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.photo-track')).transform).m41);
+      const thumbRows = [];
+      const thumb = async (name, parts, photoMoves) => {
+        await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight + 1000); window.__prevented.length = 0; }); await page.waitForTimeout(800); await holdAutoplay(page);
+        const x0 = await trackX(); const y0 = (await yNow()).y; let x = 330; let y = 430; let tt = 0; T0 = Date.now() / 1000;
+        await touchT('touchStart', x, y, tt);
+        for (const [dx, dy, n] of parts) for (let i = 0; i < n; i++) { x += dx; y += dy; tt += 16; await touchT('touchMove', x, y, tt); await page.waitForTimeout(14); }
+        await page.waitForTimeout(photoMoves ? 500 : 1100);
+        const during = await yNow(); const bDuring = await bottomNow(); const moved = (await trackX()) - x0; const prev = await page.evaluate(() => window.__prevented.slice());
+        tt += 16; await touchT('touchEnd', x, y, tt); await page.waitForTimeout(1800);
+        const after = await yNow(); const bAfter = await bottomNow();
+        thumbRows.push(`${name}: pagina ${Math.round(y0)}→${Math.round(during.y)} a dito giù, ${Math.round(after.y)}/${Math.round(bAfter)} dopo, foto ${Math.round(moved)} px, annullati ${prev.filter(Boolean).length}/${prev.length}`);
+        if (photoMoves) {
+          if (Math.abs(during.y - Math.min(y0, bDuring)) > 3 || Math.abs(after.y - bAfter) > 3) problems.push(`su telefono, col dito vero (${name}) mentre il pollice trascina la foto la pagina non resta in fondo: era a ${Math.round(y0)}, a dito giù ${Math.round(during.y)} (fondo ${Math.round(bDuring)}), dopo ${Math.round(after.y)} (fondo ${Math.round(bAfter)})${await why()}`);
+          if (!prev.length || prev.some((v) => !v)) problems.push(`su telefono, col dito vero (${name}) i movimenti non sono stati annullati tutti (${prev.filter(Boolean).length} su ${prev.length}): il browser può scorrere la pagina da solo${await why()}`);
+          if (Math.abs(moved) < 40) problems.push(`su telefono, col dito vero (${name}) la foto non ha seguito il dito (si è mossa di ${Math.round(moved)} px)${await why()}`);
+        } else if (Math.abs(during.y) > 3 || Math.abs(moved) > 10) {
+          problems.push(`su telefono, col dito vero (${name}) un gesto chiaramente verticale deve portare la pagina in alto senza muovere la foto: pagina ${Math.round(during.y)}, foto ${Math.round(moved)} px${await why()}`);
+        }
+        await waitStill(3000);
+      };
+      await thumb('di lato', [[-30, 0, 10]], true);
+      await thumb('di lato e poi in su', [[-15, 0, 4], [-5, -25, 8]], true);
+      await thumb('arco in su', [[-18, -8, 12]], true);
+      await thumb('diagonale in giù (1,15)', [[-13, 15, 6]], true);
+      await thumb('diagonale in giù (1,33)', [[-12, 16, 6]], true);
+      await thumb('verticale in giù (controllo: 2 volte)', [[-8, 16, 6]], false);
+      lockRows.push(`il pollice trascina e scarta: ${thumbRows.join(' | ')}`);
       real = ` · scivolamento col dito vero: ${glideLine(pfReal)} · dito vero: in su ${Math.round(t1.y)}/${Math.round(b1)}, in giù ${Math.round(t2.y)}, colpo in su ${Math.round(t3.y)}, colpo in giù ${Math.round(t4.y)}; tre swipe delle foto in fondo: ${rows.join(' ')} · bloccata, dito vero: ${lockRows.join('; ')}`;
     }
     // «Riduci movimento» (iPhone: Accessibilità → Movimento): la pagina scivola lo stesso. Prima il blocco saltava di colpo in fondo (glideSnap usciva con un salto) e cambiare i tempi non
@@ -1595,6 +1670,10 @@ async function checkPageSnap(context, base) {
       const mk = (type, touches, cancelable) => { const ev = new Event(type, { bubbles: true, cancelable }); ev.touches = touches; return ev; };
       const fingers = (n, x, y) => Array.from({ length: n }, (_, i) => ({ clientX: x + i * 30, clientY: y }));
       if (max() < 200) return { skipped: true };
+      // (il fondo della pagina cambia con l'altezza della foto: la galleria non deve cambiare foto da sola a metà prova. Un tocco sul riquadro ferma l'avanzamento, e un eventuale scorrimento già
+      // cominciato, magari per colpa dei gesti di prima, si aspetta che finisca)
+      document.querySelector('.photo-viewport').dispatchEvent(new Event('touchstart'));
+      { const trk = document.querySelector('.photo-track'); for (let i = 0; i < 200 && typeof trk.getAnimations === 'function' && trk.getAnimations().some((a) => a.playState === 'running'); i++) await sleep(50); }
       window.scrollTo(0, 0); await sleep(500);
       const body = document.body; const t0 = Date.now();
       const flag = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1701,6 +1780,53 @@ async function checkStaleTab(context, base) {
     }
   } catch (e) {
     problems.push(`prova della scheda vecchia non riuscita (${context.__engine}): ${String(e.message).split('\n')[0]}`);
+  }
+  await page.close();
+  return problems;
+}
+
+// La velocità dello scorrimento che parte da solo (16 dicembre: «aumenta leggermente la velocità di transizione automatica»). L'avanzamento automatico fa scorrere le foto in 5 s
+// (AUTO_TRANSITION_MS); con le frecce o i clic nei margini lo scorrimento resta di 6 s (TRANSITION_MS), e col pollice dura quanto il gesto. Si misura quello che il browser fa davvero sul
+// nastro delle foto (la durata della transizione in corso, getAnimations) e quello che il foglio di stile gli dà (transition-duration): alla prima foto cambiata da sola, e subito dopo una freccia.
+// Il mouse resta fuori dalla galleria (sopra, l'avanzamento si ferma) e non si tocca niente fino al primo cambio.
+async function checkAutoSlideSpeed(context, base) {
+  const problems = [];
+  const page = await context.newPage();
+  try {
+    await page.goto(`${base}/${LIVE_URL ? '' : '?visitor'}${SWIPE_ROUTE}`, { waitUntil: 'load', timeout: 45000 });
+    await page.waitForSelector('.photo-track > figure.photo', { state: 'attached', timeout: 20000 });
+    await page.mouse.move(-5, -5);
+    const out = await page.evaluate(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const tr = document.querySelector('.photo-track');
+      const css = () => { const s = String(getComputedStyle(tr).transitionDuration || '').split(',')[0].trim(); return /ms$/.test(s) ? parseFloat(s) : parseFloat(s) * 1000; };
+      const slides = () => (typeof tr.getAnimations === 'function' ? tr.getAnimations().filter((a) => a.effect && typeof a.effect.getTiming === 'function' && Number(a.effect.getTiming().duration) > 1000) : []);
+      const dur = (list) => (list.length ? Math.round(Number(list[list.length - 1].effect.getTiming().duration)) : null);
+      // (all'apertura il nastro ha una transizione «a vuoto» di 6 s, da fermo a fermo: non è uno scorrimento. Non si guardano le transizioni che già c'erano, né quelle che cominciano prima
+      // dei 2,5 s dall'apertura: la pausa dell'avanzamento automatico è di 3 s)
+      const before = new Set(typeof tr.getAnimations === 'function' ? tr.getAnimations() : []);
+      const t0 = performance.now(); let first = null;
+      while (performance.now() - t0 < 25000 && !first) {
+        const run = slides().filter((a) => !before.has(a));
+        if (run.length && performance.now() > 2500) first = { css: Math.round(css()), real: dur(run), at: Math.round(performance.now()) };
+        else { run.forEach((a) => before.add(a)); await sleep(40); }
+      }
+      if (!first) return { none: true };
+      await sleep(700); // (passato il mezzo secondo in cui la galleria non accetta un altro cambio)
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      await sleep(80);
+      return { first, key: { css: Math.round(css()), real: dur(slides()) } };
+    });
+    if (out.none) {
+      problems.push(`su ${context.__profile}, l'avanzamento automatico non ha cambiato la foto nei primi 25 secondi: la velocità dello scorrimento non si è potuta misurare`);
+    } else {
+      const near = (v, to) => v != null && Math.abs(v - to) <= 25;
+      if (!near(out.first.css, 5000) || !near(out.first.real, 5000)) problems.push(`su ${context.__profile}, lo scorrimento che parte da solo non dura 5 s: il foglio di stile dice ${out.first.css} ms, la transizione vera ${out.first.real} ms`);
+      if (!near(out.key.css, 6000) || !near(out.key.real, 6000)) problems.push(`su ${context.__profile}, lo scorrimento con la freccia non dura 6 s: il foglio di stile dice ${out.key.css} ms, la transizione vera ${out.key.real} ms`);
+      console.log(`  [velocità automatica] ${context.__engine} ${context.__profile}: da solo ${out.first.css} ms (transizione vera ${out.first.real} ms, al ${(out.first.at / 1000).toFixed(1)}º secondo), con la freccia ${out.key.css} ms (vera ${out.key.real} ms)${problems.length ? ': PROBLEMI' : ': ok'}`);
+    }
+  } catch (e) {
+    problems.push(`prova della velocità dello scorrimento automatico non riuscita (${context.__engine}): ${String(e.message).split('\n')[0]}`);
   }
   await page.close();
   return problems;
@@ -2076,7 +2202,7 @@ async function runEngine(engine, base, origin, routes) {
       if (route === NOCUT_ROUTE) { r.problems.push(...await checkPhotoNotCut(context, base)); r.problems.push(...await checkCaptionWeight(context, base)); }
       if (route === ABOUT_ROUTE) { r.problems.push(...await checkAboutText(context, base)); r.problems.push(...await checkGalleryTextZoom(context, base)); }
       if (route === ARCHIVE_ROUTE) r.problems.push(...await checkArchiveArrows(context, base));
-      if (route === REACH_ROUTE) { r.problems.push(...await checkReachBottom(context, base)); r.problems.push(...await checkFitToWindow(context, base)); r.problems.push(...await checkCanvasColour(context, base)); r.problems.push(...await checkPhoneSwipe(context, base)); r.problems.push(...await checkFingerSwipe(context, base)); r.problems.push(...await checkPageSnap(context, base)); r.problems.push(...await checkStaleTab(context, base)); }
+      if (route === REACH_ROUTE) { r.problems.push(...await checkReachBottom(context, base)); r.problems.push(...await checkFitToWindow(context, base)); r.problems.push(...await checkCanvasColour(context, base)); r.problems.push(...await checkPhoneSwipe(context, base)); r.problems.push(...await checkFingerSwipe(context, base)); r.problems.push(...await checkPageSnap(context, base)); r.problems.push(...await checkStaleTab(context, base)); r.problems.push(...await checkAutoSlideSpeed(context, base)); }
       if (route === PHONE_BOTTOM_ROUTE) r.problems.push(...await checkPhoneBottom(context, base));
       results.push({ engine, profile: profileName, route, problems: r.problems, metrics: r.metrics, shot: withShot && fs.existsSync(shotPath) ? shotPath : null });
     }
