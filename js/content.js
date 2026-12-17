@@ -305,12 +305,24 @@ mobile: { width: "320px", height: "363px" },
     slug: "whitening",
     name: "Whitening",
     images: [{ caption: "", src: "images/whitening/smile.jpg", align: "left", offset: { x: 0, y: 52 }, width: "338.301px", zoomBox: { width: "1519.8px", height: "988.583px" } }]
+  },
+  // «commercial» (17 dicembre): una galleria che scorre in orizzontale come le altre, ma NON è un nome della lista in home ("inHome: false"):
+  // si raggiunge dal collegamento «commercial →» sotto «core archive» (FOOTER_LINKS qui sotto). Le foto si prendono da sole dalla cartella
+  // images/commercial/ (come per ogni progetto: basta copiarcele, niente da scrivere qui), il testo da testi/commercial.txt se lo scrivi.
+  // Con la cartella vuota la pagina c'è ma non ha foto; si riempie appena ne metti.
+  {
+    slug: "commercial",
+    name: "Commercial",
+    inHome: false,
+    images: [],
   }
 ];
 
-// Link del footer, sotto alla lista in home e nella pagina di ogni galleria.
+// Link del footer, sotto alla lista in home. "arrow: true" = una «porta»: freccia «→» dopo il nome (la mette il CSS, non il testo) e, sotto
+// l'ultima porta, un po' di spazio che la stacca dagli altri link. Le porte stanno una sotto l'altra, in cima.
 const FOOTER_LINKS = [
-  { label: "core archive", hash: "#/archive" },
+  { label: "core archive", hash: "#/archive", arrow: true },
+  { label: "commercial", hash: "#/project/commercial", arrow: true },
   { label: "contacts", hash: "#/contacts" },
   { label: "about", hash: "#/about" },
 ];

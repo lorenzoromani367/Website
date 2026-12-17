@@ -153,7 +153,7 @@ function showPageNotice(text, { onClick = null, seconds = 12 } = {}) {
 // Quale versione del codice sta girando nel browser? Dopo un «Pull origin» il browser a volte tiene la vecchia, e da fuori non si vede. Sul tuo
 // computer (localhost, o la tua rete di casa) il titolo della scheda finisce col nome della versione, e il contatore di fluidità lo scrive nel
 // rapporto. Chi visita il sito pubblicato non vede niente. Va cambiato a mano a ogni modifica che si vuole poter riconoscere.
-const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni + pagina bloccata + scivolamento dolce + scorre anche con riduci movimento + scheda che si aggiorna + pagina ferma col pollice sulle foto + autoplay 5 s + rilascio fluido + rilascio più lento + autoplay 4,2 s";
+const SITE_BUILD = "discesa morbida 2 + testo 4,95 + salvataggi + foto intera + testo sale + didascalie grassetto + frecce archivio + sosta 3 s + about dal file + frecce più dentro + home Stills Homes Complicity + titoli come le frecce + foto nuove in fondo + archivio ritrova cartelle spostate + telefono resta in fondo + testi a paragrafi come nel file + core archive con freccia + testo lento + discesa veloce + testi come Mediality + gallerie senza scatti + senza Mediality + scritta free legata alla foto + foto ridotte nelle finestre basse + fondo panna su telefono + About come le gallerie + testo ingrandito dal DOM + il pollice comanda + pagina a due posizioni + pagina bloccata + scivolamento dolce + scorre anche con riduci movimento + scheda che si aggiorna + pagina ferma col pollice sulle foto + autoplay 5 s + rilascio fluido + rilascio più lento + autoplay 4,2 s + commercial in home";
 window.SITE_BUILD = SITE_BUILD;
 if (IS_AT_HOME) document.title = `${document.title} · ${SITE_BUILD}`;
 
@@ -1093,7 +1093,8 @@ function hideHomeRow(tag) {
 
 function getHomeRows() {
   const orderOverrides = loadOrderOverrides();
-  const projectSlugs = PROJECTS.map((p) => p.slug);
+  // Una pagina con "inHome: false" in content.js (oggi «commercial») non è un nome della lista: ha la sua porta in fondo alla home (FOOTER_LINKS).
+  const projectSlugs = PROJECTS.filter((p) => p.inHome !== false).map((p) => p.slug);
   const projectSlugSet = new Set(projectSlugs);
   const wordIds = extraTextFor("home").map((w) => w.id);
   const wordIdSet = new Set(wordIds);
@@ -4287,7 +4288,8 @@ function renderHome() {
   const footer = el(
     "footer",
     { class: "home-footer" },
-    FOOTER_LINKS.map((l) => el("a", { href: l.hash, class: "footer-link" }, l.label))
+    // Le «porte» (core archive, commercial: "arrow: true" in content.js) hanno la freccia e lo spazio sotto l'ultima: lo fa il CSS (.has-arrow).
+    FOOTER_LINKS.map((l) => el("a", { href: l.hash, class: l.arrow ? "footer-link has-arrow" : "footer-link" }, l.label))
   );
 
   const actionsRow = el("div", { style: "display: flex; gap: 10px; flex-wrap: wrap;" }, [addWordBtn, viewAllPhotosBtn]);
@@ -6991,23 +6993,27 @@ async function renderProject(slug) {
 
   let orderedProjects = getOrderedProjects();
   let idx = orderedProjects.findIndex((p) => p.slug === project.slug);
-  if (idx === -1) {
+  // Una pagina che non è un nome della lista in home ("inHome: false" in content.js, oggi «commercial») non ha un posto nella sequenza dei
+  // progetti: niente frecce «progetto precedente/successivo» (porterebbero a un progetto qualunque, magari uno tolto dalla home) — le frecce in
+  // basso scorrono le sue foto, come nel Core Archive — e il suo numero è quello che verrebbe dopo l'ultimo progetto della lista.
+  const standalone = project.inHome === false;
+  if (idx === -1 && !standalone) {
     // Pagina tolta dalla home (resta raggiungibile dall'indirizzo): le frecce usano l'ordine di content.js
     orderedProjects = PROJECTS;
     idx = orderedProjects.findIndex((p) => p.slug === project.slug);
   }
-  const prevSlug = orderedProjects[(idx - 1 + orderedProjects.length) % orderedProjects.length].slug;
-  const nextSlug = orderedProjects[(idx + 1) % orderedProjects.length].slug;
+  const prevSlug = standalone ? null : orderedProjects[(idx - 1 + orderedProjects.length) % orderedProjects.length].slug;
+  const nextSlug = standalone ? null : orderedProjects[(idx + 1) % orderedProjects.length].slug;
 
   renderGallery({
     // Il numero mostrato è la posizione del progetto in home (1 = primo),
     // non il numero di foto della galleria.
-    indexNumber: idx + 1,
+    indexNumber: standalone ? orderedProjects.length + 1 : idx + 1,
     title: project.name.toLowerCase(),
     description: descText ? descText.split('\n') : [],
     descriptionBox: project.descriptionBox,
     images,
-    projectNav: { slug: project.slug, prevSlug, nextSlug },
+    projectNav: standalone ? null : { slug: project.slug, prevSlug, nextSlug },
     galleryKey,
   });
 }

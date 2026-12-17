@@ -384,12 +384,15 @@ body.edit-mode .home-word-delete-btn:hover {
    di spazio sotto la stacca da contacts e about (idea B del 23 novembre, scelta dal proprietario il 24 novembre, SENZA la riga orizzontale che
    nello schizzo stava sopra). La freccia è nel CSS e non nel testo del collegamento: il nome resta «core archive» (per chi legge lo schermo il
    nome non cambia, e la freccia è la stessa «→» delle frecce delle gallerie). Un test (check.js, «Home») la pretende e pretende che non ci sia la riga. */
-.home-footer .footer-link[href="#/archive"] {
-  margin-bottom: 22px;
-}
-.home-footer .footer-link[href="#/archive"]::after {
+/* Dal 17 dicembre le «porte» sono due, una sotto l'altra con lo spazio normale tra le righe: «core archive» e, sotto, «commercial» (stessa scrittura,
+   stessa freccia). Le riconosce la classe .has-arrow ("arrow: true" in FOOTER_LINKS, js/content.js); lo spazio in più sta sopra il primo link che NON è
+   una porta (contacts), cioè sotto l'ultima porta: la distanza da contacts è quella di prima (12 + 22 px). */
+.home-footer .footer-link.has-arrow::after {
   content: " →";
   content: " →" / "";
+}
+.home-footer .footer-link.has-arrow + .footer-link:not(.has-arrow) {
+  margin-top: 22px;
 }
 
 @media (hover: hover) {
