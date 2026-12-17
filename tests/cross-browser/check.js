@@ -53,13 +53,18 @@
          (checkPageSnap, «[pagina bloccata]»: i tre motori con eventi touch annullabili, Chromium anche col dito vero; e lo scivolamento piano: dura 0,6-1,3 s, al massimo 1,6 px al ms, niente scatto nei primi 100 ms, arriva in fondo anche se la foto cambia, e anche con «riduci movimento» attivo: «[riduci movimento]»); una scheda rimasta aperta con la versione vecchia si ricarica da sola quando ci si torna, una volta
          per versione e mai in modifica (checkStaleTab, «[scheda vecchia]»: i tre motori, sito e ricaricamento finti); dal 16 dicembre, sulle foto, un gesto che non è chiaramente
          verticale (meno di 1,5 volte più su/giù che di lato) è delle foto: la pagina resta ferma, in fondo, per tutto il gesto, anche se il pollice sale o scende, e ogni movimento è annullato
-         (checkPageSnap: i tre motori con eventi touch, Chromium anche col dito vero: di lato e poi su, un arco, una diagonale in giù); e lo scorrimento che parte da solo dura 5 s (le frecce
+         (checkPageSnap: i tre motori con eventi touch, Chromium anche col dito vero: di lato e poi su, un arco, una diagonale in giù); e lo scorrimento che parte da solo dura 4,2 s (dalla sera tardi del 16 dicembre; prima 5 s: le frecce
          e i clic nei margini 6 s: checkAutoSlideSpeed, «[velocità automatica]»: la transizione vera e il foglio di stile, nei tre motori e nei due formati); dal 16 dicembre, sera, il passaggio
          tra le foto col pollice incerto è fluido: a dito fermo la foto riparte da ferma e dura un terzo in più, a dito veloce parte alla velocità del dito, l'altezza del riquadro va con la stessa curva del
          binario (checkFingerSwipe, tre motori), e con il dito vero la barra coi numeri non si sposta di più di 4 px sullo schermo mentre il pollice trascina, rilascia o riprende la foto, anche se la foto
          vicina è più alta (checkReleaseSmooth, «[rilascio fluido]»: Chromium);
        - Home (dal 24 novembre): «core archive» ha la freccia «→» dopo il nome (nel CSS, il testo del collegamento resta «core archive»), sta su una riga,
          ha un po' di spazio sotto e NESSUNA riga orizzontale (scelta del proprietario: idea B dello schizzo, senza la riga);
+       - Home e «commercial» (dal 17 dicembre): subito sotto «core archive» c'è «commercial» con la stessa scrittura e la stessa freccia «→» (anche questa nel CSS), allineato a sinistra, con lo
+         spazio normale tra le righe; lo spazio che stacca le due «porte» da contacts e about sta sotto l'ultima; «Commercial» NON è nella lista dei progetti (inHome: false in content.js).
+         La sua pagina (#/project/commercial) è una galleria che scorre in orizzontale come le altre, ma fuori dalla sequenza dei progetti, e regge la cartella images/commercial/ vuota
+         (com'è nata: frecce e tasti senza errori) e piena (si prova con tre foto finte messe nella cartella: le mostra in un nastro orizzontale; le frecce in basso e i tasti ← → scorrono LE SUE foto
+         e non portano mai in un altro progetto; il numero in alto e in fondo è quello dopo l'ultimo progetto della lista): checkCommercialGallery, «[commercial]», i tre motori;
        - pagina About: i paragrafi mostrati sono quelli di testi/about.txt (dal 19 novembre il sito legge quel file; prima mostrava una copia in
          content.js e le modifiche al file non comparivano), con gli a capo dove sono scritti nel file e uno stacco per ogni riga vuota, come i testi
          delle gallerie (dal 25 novembre; prima un a capo valeva uno spazio), anche nel testo ingrandito (clic sul testo). Il file si rilegge e si divide
@@ -186,6 +191,13 @@ function measureInPage() {
     const links = [...arch.parentElement.querySelectorAll('a.footer-link')]; const next = links[links.indexOf(arch) + 1];
     out.homeArchive = { arrow: getComputedStyle(arch, '::after').content, before: getComputedStyle(arch, '::before').content, borderTop: cs.borderTopWidth, borderBottom: cs.borderBottomWidth, footerBorderTop: footerCs.borderTopWidth, h: +(arch.getBoundingClientRect().height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - parseFloat(cs.borderTopWidth) - parseFloat(cs.borderBottomWidth)).toFixed(2), fontSize: parseFloat(cs.fontSize), gapNext: next ? +(next.getBoundingClientRect().top - arch.getBoundingClientRect().bottom).toFixed(2) : null, text: arch.textContent.trim() };
   }
+  // Home, le «porte» una sotto l'altra: dal 17 dicembre sotto «core archive» c'è «commercial» (stessa scrittura, stessa freccia; è una galleria fuori dalla lista dei progetti).
+  // Per ogni link in fondo: nome, indirizzo, freccia (nel CSS), scrittura (carattere, misura, peso), margine sinistro, altezza del testo e spazio col link che segue.
+  const footerLinks = [...document.querySelectorAll('.home-footer a.footer-link')];
+  if (footerLinks.length) {
+    out.homeDoors = footerLinks.map((a, i) => { const s = getComputedStyle(a); const r = a.getBoundingClientRect(); const n = footerLinks[i + 1]; return { text: a.textContent.trim(), href: a.getAttribute('href'), arrow: getComputedStyle(a, '::after').content, family: s.fontFamily, size: parseFloat(s.fontSize), weight: s.fontWeight, left: +r.left.toFixed(2), h: +(r.height - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)).toFixed(2), gapNext: n ? +(n.getBoundingClientRect().top - r.bottom).toFixed(2) : null }; });
+    out.homeNames = [...document.querySelectorAll('.home-list .home-word-input')].map((input) => input.value);
+  }
   // Core Archive: lo "0" in fondo
   const words = [...document.querySelectorAll('.archive-word')];
   const zero = document.querySelector('.gallerybar .topbar-index'); const topIndex = document.querySelector('.topbar .topbar-index'); const title = document.querySelector('.topbar-title');
@@ -292,8 +304,28 @@ async function checkPage(context, base, origin, route, withShot, shotPath) {
       if (ha.text !== 'core archive') problems.push(`Home: il nome del collegamento è «${ha.text}» invece di «core archive» (la freccia sta nel CSS, non nel testo)`);
       if (parseFloat(ha.borderTop) > 0 || parseFloat(ha.borderBottom) > 0 || parseFloat(ha.footerBorderTop) > 0 || (ha.before && ha.before !== 'none' && ha.before !== 'normal')) problems.push(`Home: accanto a «core archive» c'è una riga orizzontale o un'aggiunta davanti (bordi ${ha.borderTop}/${ha.borderBottom}/${ha.footerBorderTop}): il proprietario ha scelto la freccia SENZA la riga`);
       if (ha.h > ha.fontSize * 2) problems.push(`Home: «core archive →» va a capo (altezza del testo ${ha.h} px con un carattere di ${ha.fontSize} px)`);
-      if (ha.gapNext !== null && ha.gapNext < 20) problems.push(`Home: sotto «core archive» manca lo spazio che lo stacca da contacts e about (${ha.gapNext} px, ne servono almeno 20)`);
     }
+    // «commercial» (dal 17 dicembre): subito sotto «core archive», stessa scrittura e stessa freccia, con lo spazio normale tra le righe; lo spazio che stacca le «porte» da contacts e about sta sotto l'ultima
+    // (prima stava sotto «core archive», che era l'unica: ora sotto «core archive» c'è «commercial»). Non è nella lista dei progetti.
+    const doors = metrics.homeDoors;
+    if (doors) {
+      const isDoor = (d) => String(d.arrow).includes('→');
+      const arch = doors.find((d) => d.href === '#/archive'); const com = doors.find((d) => d.href === '#/project/commercial');
+      if (!com) problems.push('Home: manca «commercial →» sotto «core archive» (nessun link a #/project/commercial in fondo alla home)');
+      else if (arch) {
+        if (doors.indexOf(com) !== doors.indexOf(arch) + 1) problems.push(`Home: «commercial» non sta subito sotto «core archive» (ordine dei link in fondo: ${doors.map((d) => d.text).join(', ')})`);
+        if (com.text !== 'commercial') problems.push(`Home: il nome del collegamento è «${com.text}» invece di «commercial» (la freccia sta nel CSS, non nel testo)`);
+        if (!isDoor(com)) problems.push(`Home: «commercial» non ha la freccia «→» dopo il nome, come «core archive» (contenuto trovato: ${com.arrow})`);
+        if (com.family !== arch.family || com.size !== arch.size || com.weight !== arch.weight) problems.push(`Home: «commercial» non ha la stessa scrittura di «core archive» (${com.family}, ${com.size} px, peso ${com.weight} contro ${arch.family}, ${arch.size} px, peso ${arch.weight})`);
+        if (Math.abs(com.left - arch.left) > 0.6) problems.push(`Home: «commercial» non è allineato a sinistra con «core archive» (${com.left} px contro ${arch.left} px)`);
+        if (com.h > com.size * 2) problems.push(`Home: «commercial →» va a capo (altezza del testo ${com.h} px con un carattere di ${com.size} px)`);
+        const plainRow = doors.find((d) => !isDoor(d) && d.gapNext !== null); // lo spazio normale tra due righe (contacts → about)
+        if (plainRow && Math.abs(arch.gapNext - plainRow.gapNext) > 1) problems.push(`Home: tra «core archive» e «commercial» ci sono ${arch.gapNext} px, tra «${plainRow.text}» e il link sotto ${plainRow.gapNext} px (le due «porte» stanno una sotto l'altra con lo spazio normale tra le righe)`);
+      }
+      const lastDoor = doors.filter(isDoor).pop();
+      if (lastDoor && lastDoor.gapNext !== null && lastDoor.gapNext < 20) problems.push(`Home: sotto l'ultima «porta» («${lastDoor.text}») manca lo spazio che la stacca da contacts e about (${lastDoor.gapNext} px, ne servono almeno 20)`);
+    }
+    if (metrics.homeNames && metrics.homeNames.some((n) => /^commercial$/i.test(String(n).trim()))) problems.push('Home: «Commercial» compare anche nella lista dei progetti: deve stare solo sotto «core archive» (inHome: false in content.js)');
     const a = metrics.archive;
     if (a) {
       if (Math.abs(a.lineDiff) > 0.6) problems.push(`Core Archive: lo "0" in fondo non è sulla linea del titolo (${a.lineDiff} px di differenza)`);
@@ -2303,6 +2335,113 @@ async function checkArchiveArrows(context, base) {
   return problems;
 }
 
+// «Commercial» (17 dicembre): una galleria che scorre in orizzontale come le altre, ma NON è un nome della lista dei progetti (inHome: false in content.js) e si raggiunge dal collegamento
+// «commercial →» sotto «core archive». La cartella images/commercial/ nasce vuota e il proprietario la riempie dopo: la pagina deve reggere sia vuota sia piena. Si prova in due modi:
+//  - com'è sul sito (vuota o già piena): si apre, mostra tante foto quante ne ha la cartella, e le frecce in basso e i tasti ← → non danno errori e non portano mai in un altro progetto;
+//  - con TRE foto finte aggiunte alla cartella (copie di una foto vera del sito, servite al posto di images/commercial/prova-N.jpg e messe nell'elenco delle foto, come farebbe il sito
+//    pubblicato dopo che il proprietario ha copiato le foto): la pagina le mostra tutte in un nastro orizzontale; la freccia →, la freccia ← e i tasti → e ← scorrono LE SUE foto (qui
+//    «progetto precedente/successivo» non esistono: la pagina non è nella sequenza dei progetti) restando su #/project/commercial; il numero in alto e in fondo è quello che verrebbe dopo
+//    l'ultimo progetto della lista in home.
+const COMMERCIAL_ROUTE = '#/project/commercial';
+async function checkCommercialGallery(context, base) {
+  const problems = [];
+  const where = `Commercial (${context.__profile})`;
+  const steps = [];
+  const url = (hash) => `${base}/${LIVE_URL ? '' : '?visitor'}${hash}`;
+  // Dove sta andando il nastro: il posto di ARRIVO (l'ultimo «translateX(-N %)» scritto dal sito: 0 = la prima foto, 1 = la seconda...), non la posizione a metà corsa. Chi inverte la direzione a
+  // scorrimento in corso riparte con la velocità di prima (curva continua: il nastro prosegue ancora un poco e poi torna), quindi la posizione dopo meno di un secondo non dice dove va.
+  const slot = (page) => page.evaluate(() => { const t = document.querySelector('.photo-track'); const m = t && /^translate(?:X|3d)\(\s*(-?[\d.]+)%/.exec(t.style.transform || ''); return m ? -parseFloat(m[1]) / 100 : 0; });
+  const pressArrow = (page, which) => page.evaluate((w) => { const b = document.querySelector(`button.nav-arrow.${w}`); if (!b) return false; b.click(); return true; }, which);
+  const hashNow = (page) => page.evaluate(() => location.hash);
+  const openGallery = async (page) => {
+    await page.goto(url(COMMERCIAL_ROUTE), { waitUntil: 'load', timeout: 45000 });
+    await page.waitForSelector('.topbar-title', { state: 'attached', timeout: 20000 });
+    await holdAutoplay(page); // (la prima foto non deve cambiare da sola a metà delle misure: vedi holdAutoplay)
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 12000 }).catch(() => {});
+    await page.waitForTimeout(SETTLE_MS);
+  };
+  const state = (page) => page.evaluate(() => ({
+    hash: location.hash,
+    title: (document.querySelector('.topbar-title') || {}).textContent,
+    onDisk: (Array.isArray(window.DYNAMIC_IMAGES) ? window.DYNAMIC_IMAGES : []).filter((f) => f.toLowerCase().startsWith('images/commercial/')),
+    figures: [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')].length,
+    sideBySide: (() => { const f = [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')]; if (f.length < 2) return null; const a = f[0].getBoundingClientRect(); const b = f[1].getBoundingClientRect(); return b.left > a.left + 10 && Math.abs(b.top - a.top) < 5; })(),
+    shown: [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone) .photo-frame img')].map((i) => decodeURIComponent((i.getAttribute('src') || '').replace(/\?.*$/, '').replace(/^.*?(images\/)/, '$1'))),
+    top: ((document.querySelector('.topbar .topbar-index-input') || {}).value || '').trim(),
+    bottom: ((document.querySelector('.gallerybar .topbar-index') || {}).textContent || '').trim(),
+  }));
+  // frecce e tasti: nessun errore, l'indirizzo resta quello (mai un altro progetto) e, se le foto sono più d'una, il nastro punta alla foto dopo (→) o a quella prima (←)
+  const arrowsAndKeys = async (page, errors, moves) => {
+    const s0 = await slot(page);
+    const step = async (label, action, want) => {
+      const done = await action();
+      if (done === false) { problems.push(`${where}: ${label} non c'è`); return; }
+      await page.waitForTimeout(250);
+      const now = await slot(page); const h = await hashNow(page);
+      if (h !== COMMERCIAL_ROUTE) problems.push(`${where}: ${label} porta a ${h} invece di scorrere le foto di commercial`);
+      else if (moves && Math.abs(now - want) > 0.01) problems.push(`${where}: ${label} non porta alla foto giusta (il nastro punta al posto ${now}, doveva essere ${want})`);
+      await page.waitForTimeout(700); // (passato il mezzo secondo in cui la galleria non accetta un altro cambio)
+    };
+    await step('la freccia → in fondo alla pagina', () => pressArrow(page, 'next'), s0 + 1);
+    await step('la freccia ← in fondo alla pagina', () => pressArrow(page, 'prev'), s0);
+    await step('il tasto →', () => page.keyboard.press('ArrowRight'), s0 + 1);
+    await step('il tasto ←', () => page.keyboard.press('ArrowLeft'), s0);
+    if (errors.length) problems.push(...[...new Set(errors)].slice(0, 3).map((e) => `${where}: ${e}`));
+  };
+  const watch = (page, errors) => {
+    page.on('pageerror', (e) => errors.push(`errore JavaScript: ${e.message}`));
+    page.on('console', (m) => { if (m.type() === 'error' && !/favicon/i.test(m.text())) errors.push(`console: ${m.text().slice(0, 140)}`); });
+  };
+  let realCount = null;
+  try {
+    // 1. com'è sul sito
+    {
+      const page = await context.newPage(); const errors = []; watch(page, errors);
+      await openGallery(page);
+      const s = await state(page);
+      realCount = s.onDisk.length;
+      if (s.title !== 'commercial') problems.push(`${where}: il titolo della pagina è «${s.title}» invece di «commercial»`);
+      if (s.figures !== s.onDisk.length) problems.push(`${where}: la pagina mostra ${s.figures} foto ma in images/commercial/ ce ne sono ${s.onDisk.length}`);
+      await arrowsAndKeys(page, errors, s.figures > 1);
+      steps.push(s.onDisk.length ? `sul sito: ${s.onDisk.length} foto` : 'sul sito: cartella vuota, frecce e tasti senza errori');
+      await page.close();
+    }
+    // 2. con tre foto finte nella cartella
+    {
+      const donor = 'images/stills/stills-1.jpg'; // una foto vera del sito, servita al posto delle foto finte
+      const fake = [1, 2, 3].map((n) => `images/commercial/prova-${n}.jpg`);
+      const bytes = Buffer.from(await (await fetch(`${base}/${donor}`)).arrayBuffer());
+      const dataJs = await (await fetch(`${base}/js/images-data.js`)).text();
+      const patched = `${dataJs}\nwindow.DYNAMIC_IMAGES = window.DYNAMIC_IMAGES.concat(${JSON.stringify(fake)});\n(function () { var s = window.IMAGE_SIZES && window.IMAGE_SIZES[${JSON.stringify(donor)}]; if (s) { ${fake.map((f) => `window.IMAGE_SIZES[${JSON.stringify(f)}] = s;`).join(' ')} } })();\n`;
+      const page = await context.newPage(); const errors = []; watch(page, errors);
+      await page.route(/\/js\/images-data\.js(\?.*)?$/, (route) => route.fulfill({ status: 200, contentType: 'application/javascript', headers: { 'cache-control': 'no-store' }, body: patched }));
+      await page.route(/\/images\/commercial\/prova-\d\.jpg(\?.*)?$/, (route) => route.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'cache-control': 'no-store' }, body: bytes }));
+      await openGallery(page);
+      const s = await state(page);
+      const missing = fake.filter((f) => !s.shown.includes(f));
+      if (missing.length) problems.push(`${where}: con tre foto messe in images/commercial/ la pagina non le mostra tutte (mancano: ${missing.join(', ')}; mostrate: ${s.shown.join(', ') || 'nessuna'})`);
+      if (s.sideBySide === false) problems.push(`${where}: le foto non stanno una accanto all'altra in un nastro orizzontale`);
+      if (s.figures !== s.onDisk.length || s.figures < 3) problems.push(`${where}: con tre foto in più nella cartella la pagina mostra ${s.figures} foto invece di ${s.onDisk.length}`);
+      // il numero: quello che verrebbe dopo l'ultimo progetto della lista in home (si conta dalla home, nei nomi che sono progetti)
+      const expected = await (async () => {
+        await page.goto(url('#/'), { waitUntil: 'load', timeout: 45000 });
+        await page.waitForSelector('.home-list .home-word-input', { state: 'attached', timeout: 20000 });
+        return page.evaluate(() => [...document.querySelectorAll('.home-list .home-word-input')].map((i) => i.value).filter((v) => PROJECTS.some((p) => p.inHome !== false && p.name === v)).length + 1);
+      })();
+      await openGallery(page);
+      const s2 = await state(page);
+      if (s2.top !== String(expected) || s2.bottom !== String(expected)) problems.push(`${where}: il numero della pagina è ${s2.top} in alto e ${s2.bottom} in fondo: dovrebbe essere ${expected} (quello dopo l'ultimo progetto della lista)`);
+      await arrowsAndKeys(page, errors, true);
+      steps.push(`con tre foto finte: ${s2.figures} foto, numero ${s2.top}, frecce e tasti scorrono le sue foto`);
+      await page.close();
+    }
+  } catch (e) {
+    problems.push(`prova di commercial non riuscita (${context.__profile}): ${String(e.message).split('\n')[0]}`);
+  }
+  console.log(`  [commercial] ${context.__engine} ${context.__profile}: ${steps.join('; ') || 'nessun passo completato'}${problems.length ? ': PROBLEMI' : ': ok'}`);
+  return problems;
+}
+
 async function runEngine(engine, base, origin, routes) {
   const variant = VARIANTS[engine] || { engine };
   const browser = await pw[variant.engine].launch(variant.args ? { args: variant.args } : {});
@@ -2326,6 +2465,7 @@ async function runEngine(engine, base, origin, routes) {
       if (route === NOCUT_ROUTE) { r.problems.push(...await checkPhotoNotCut(context, base)); r.problems.push(...await checkCaptionWeight(context, base)); }
       if (route === ABOUT_ROUTE) { r.problems.push(...await checkAboutText(context, base)); r.problems.push(...await checkGalleryTextZoom(context, base)); }
       if (route === ARCHIVE_ROUTE) r.problems.push(...await checkArchiveArrows(context, base));
+      if (route === COMMERCIAL_ROUTE) r.problems.push(...await checkCommercialGallery(context, base));
       if (route === REACH_ROUTE) { r.problems.push(...await checkReachBottom(context, base)); r.problems.push(...await checkFitToWindow(context, base)); r.problems.push(...await checkCanvasColour(context, base)); r.problems.push(...await checkPhoneSwipe(context, base)); r.problems.push(...await checkFingerSwipe(context, base)); r.problems.push(...await checkReleaseSmooth(context, base)); r.problems.push(...await checkPageSnap(context, base)); r.problems.push(...await checkStaleTab(context, base)); r.problems.push(...await checkAutoSlideSpeed(context, base)); }
       if (route === PHONE_BOTTOM_ROUTE) r.problems.push(...await checkPhoneBottom(context, base));
       results.push({ engine, profile: profileName, route, problems: r.problems, metrics: r.metrics, shot: withShot && fs.existsSync(shotPath) ? shotPath : null });

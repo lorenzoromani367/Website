@@ -2,8 +2,8 @@
 /* ==========================================================================
    GIRO DEI TOCCHI
    Apre il sito con un "telefono" (390 × 844, tocco, schermo fitto come un iPhone) su Chromium, Firefox e WebKit (il motore di
-   Safari) e TOCCA ogni collegamento come farebbe un dito: ogni voce della home, i tre link in fondo (core archive, contacts,
-   about), le frecce avanti/indietro di ogni progetto (anche oltre l'ultimo, che ricomincia dal primo) e il tasto home.
+   Safari) e TOCCA ogni collegamento come farebbe un dito: ogni voce della home, i quattro link in fondo (core archive, commercial,
+   contacts, about), le frecce avanti/indietro di ogni progetto (anche oltre l'ultimo, che ricomincia dal primo) e il tasto home.
    Dopo ogni tocco controlla che si sia aperta una pagina vera — mai "not found" ("Questa pagina non esiste.") né l'avviso
    di indirizzo vecchio ("This page no longer exists", che è il comportamento giusto SOLO per un indirizzo vecchio) — e che non
    ci siano errori JavaScript.
@@ -154,7 +154,7 @@ async function runEngine(engine) {
       await record(`home → "${names[i]}"`, await snapshot(page));
     }
 
-    // 2. i tre link in fondo alla home
+    // 2. i link in fondo alla home (dal 17 dicembre quattro: core archive, commercial, contacts, about)
     const footerCount = await (async () => { await openHome(page); return (await page.$$('a.footer-link')).length; })();
     for (let i = 0; i < footerCount; i++) {
       await openHome(page);
@@ -204,13 +204,17 @@ async function runEngine(engine) {
         seen.push(s.hash);
         if (s.hash === startHash) break;
       }
+      // «commercial» (dal 17 dicembre) non è nella sequenza dei progetti: ci si arriva solo dal link sotto «core archive», le frecce dei progetti non ci portano mai
+      if (seen.includes('#/project/commercial')) result.problems.push('le frecce avanti dei progetti passano da «commercial», che non è nella lista dei progetti');
       // e una freccia "indietro" dal primo: deve finire sull'ultimo, non su una pagina inesistente
       const prev = await page.$('button.nav-arrow.prev');
       if (prev) {
         await prev.scrollIntoViewIfNeeded();
         await prev.tap({ timeout: 8000 });
         await page.waitForTimeout(SETTLE_MS);
-        await record('freccia indietro dal primo', await snapshot(page));
+        const back = await snapshot(page);
+        await record('freccia indietro dal primo', back);
+        if (back.hash === '#/project/commercial') result.problems.push('la freccia indietro del primo progetto porta a «commercial», che non è nella lista dei progetti');
       } else {
         result.problems.push('freccia "indietro" assente');
       }
