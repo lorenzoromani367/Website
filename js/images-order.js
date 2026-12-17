@@ -130,5 +130,6 @@ window.IMAGE_ORDER = [
   "images/larvae/employee-looking-outside-his-window.jpg",
   "images/larvae/springtime.jpg",
   "images/larvae/sunset-of-flower.jpg",
-  "images/larvae/youre-ugly-catherine.jpg"
+  "images/larvae/youre-ugly-catherine.jpg",
+  "images/commercial/img20260609_17030451-positive-2 copia.jpg"
 ];

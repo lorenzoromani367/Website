@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 598,
-  "updatedAt": "2026-11-25T11:09:02.630Z",
+  "version": 620,
+  "updatedAt": "2026-12-17T07:22:37.259Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -255,6 +255,9 @@ window.SITE_STATE = {
       "project.sospension.captionText.@sospension/recognition-8.jpg": "red"
     },
     "site-caption-rebuild-v1": 1,
+    "site-extra-text-v1": {
+      "home": []
+    },
     "site-guides-v1:d": {
       "archive.page.page_1": [
         {
@@ -379,6 +382,26 @@ window.SITE_STATE = {
         5,
         0,
         4
+      ],
+      "home.rows": [
+        "p:stills",
+        "p:homes",
+        "p:boudaries",
+        "p:tower",
+        "p:counterpart",
+        "p:michelin",
+        "p:paper-tape",
+        "p:cement",
+        "p:beach",
+        "p:plastic",
+        "p:sospension",
+        "p:fluoxetine",
+        "p:licking",
+        "p:moon",
+        "p:pile",
+        "p:maniac",
+        "p:sofa",
+        "w:word-mxr8f0uj8u0"
       ]
     },
     "site-position-overrides-v1:d": {
@@ -476,10 +499,6 @@ window.SITE_STATE = {
       }
     },
     "site-position-overrides-v1:m": {
-      "project.cement.captionPos.5": {
-        "x": -0.3125,
-        "y": 0
-      },
       "archive.bottomIndexPos": {
         "x": -93.859375,
         "y": 26.765625
@@ -500,7 +519,8 @@ window.SITE_STATE = {
         "src:images/boudaries/blanket.JPG"
       ],
       "project.homes": [
-        "src:images/homes/2 family.jpg"
+        "src:images/homes/2 family.jpg",
+        "src:images/homes/inmates.JPG"
       ],
       "project.recognition": [
         "src:images/recognition/recognition-11.jpg",
@@ -1232,7 +1252,7 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.homes.image.2": {
-        "width": "273.639px",
+        "width": "242.332px",
         "height": ""
       },
       "project.homes.image.5": {
@@ -1340,15 +1360,67 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.counterpart.image.11": {
-        "width": "238.918px",
+        "width": "224.652px",
         "height": ""
       },
       "project.counterpart.image.13": {
-        "width": "280.626px",
+        "width": "255.006px",
         "height": ""
       },
       "project.counterpart.image.14": {
-        "width": "265.478px",
+        "width": "233.94px",
+        "height": ""
+      },
+      "project.cement.image.5": {
+        "width": "194.008px",
+        "height": ""
+      },
+      "project.cement.image.4": {
+        "width": "236.984px",
+        "height": ""
+      },
+      "project.homes.image.1": {
+        "width": "259.926px",
+        "height": ""
+      },
+      "project.homes.image.3": {
+        "width": "244.605px",
+        "height": ""
+      },
+      "project.homes.image.4": {
+        "width": "255.004px",
+        "height": ""
+      },
+      "project.counterpart.image.1": {
+        "width": "285.465px",
+        "height": ""
+      },
+      "project.counterpart.image.2": {
+        "width": "277.107px",
+        "height": ""
+      },
+      "project.counterpart.image.4": {
+        "width": "277.231px",
+        "height": ""
+      },
+      "project.counterpart.image.5": {
+        "width": "270.446px",
+        "height": ""
+      },
+      "project.counterpart.image.9": {
+        "width": "279.359px",
+        "height": ""
+      },
+      "project.counterpart.image.10": {
+        "width": "265.847px",
+        "height": ""
+      },
+      "project.counterpart.image.0": {
+        "width": "279.35px",
+        "height": ""
+      },
+      "project.counterpart.image.17": {
+        "width": "266.135px",
         "height": ""
       }
     },
