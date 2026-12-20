@@ -83,7 +83,6 @@ window.IMAGE_ORDER = [
   "images/stills/stills-15.jpg",
   "images/stills/stills-17.jpg",
   "images/stills/stills-2.jpg",
-  "images/stills/stills-3.jpg",
   "images/stills/stills-4.jpg",
   "images/stills/stills-5.jpg",
   "images/stills/stills-6.jpg",
@@ -131,5 +130,7 @@ window.IMAGE_ORDER = [
   "images/larvae/springtime.jpg",
   "images/larvae/sunset-of-flower.jpg",
   "images/larvae/youre-ugly-catherine.jpg",
-  "images/commercial/img20260609_17030451-positive-2 copia.jpg"
+  "images/commercial/img20260609_17030451-positive-2 copia.jpg",
+  "images/commercial/giamp.JPG",
+  "images/stills/furla messenger bag.jpg"
 ];
