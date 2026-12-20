@@ -409,9 +409,9 @@ const ARCHIVE = {
                   "type": "word",
                   "text": "tie saint laurent",
                   "uid": "uid_1791300788906_8601",
-                  "linkedImageSrc": "images/stills/stills-13.jpg",
-                  "linkedImageLinkTo": "project/stills",
-                  "linkedImageProject": "stills"
+                  "linkedImageSrc": "images/commercial/Dries Van Noten tie.jpg",
+                  "linkedImageLinkTo": "project/commercial",
+                  "linkedImageProject": "commercial"
               },
               {
                   "type": "word",
@@ -461,9 +461,9 @@ const ARCHIVE = {
                   "type": "word",
                   "text": "porcelain",
                   "uid": "uid_1791304323352_9307",
-                  "linkedImageSrc": "images/stills/stills-5.jpg",
+                  "linkedImageSrc": "images/commercial/ionia pocelain set.jpg",
                   "linkedImageLinkTo": "archive",
-                  "linkedImageProject": "stills"
+                  "linkedImageProject": "commercial"
               },
               {
                   "type": "word",
