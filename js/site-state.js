@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 720,
-  "updatedAt": "2026-12-20T09:40:13.630Z",
+  "version": 721,
+  "updatedAt": "2026-12-20T17:56:01.470Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -1115,6 +1115,26 @@ window.SITE_STATE = {
       "project.maniac.image.4": {
         "width": "471.353px",
         "height": ""
+      },
+      "project.stills.image.1": {
+        "width": "364.23px",
+        "height": ""
+      },
+      "project.stills.image.2": {
+        "width": "329.08px",
+        "height": ""
+      },
+      "project.stills.image.13": {
+        "width": "363.63px",
+        "height": ""
+      },
+      "project.stills.image.10": {
+        "width": "466.72px",
+        "height": ""
+      },
+      "project.stills.image.16": {
+        "width": "503px",
+        "height": ""
       }
     },
     "site-size-overrides-v1:m": {
@@ -1392,6 +1412,58 @@ window.SITE_STATE = {
       },
       "project.counterpart.image.17": {
         "width": "266.135px",
+        "height": ""
+      },
+      "project.stills.image.1": {
+        "width": "212.509px",
+        "height": ""
+      },
+      "project.stills.image.2": {
+        "width": "192px",
+        "height": ""
+      },
+      "project.stills.image.3": {
+        "width": "246.982px",
+        "height": ""
+      },
+      "project.stills.image.4": {
+        "width": "220.218px",
+        "height": ""
+      },
+      "project.stills.image.5": {
+        "width": "221.673px",
+        "height": ""
+      },
+      "project.stills.image.6": {
+        "width": "220.655px",
+        "height": ""
+      },
+      "project.stills.image.7": {
+        "width": "260.655px",
+        "height": ""
+      },
+      "project.stills.image.19": {
+        "width": "274.968px",
+        "height": ""
+      },
+      "project.stills.image.8": {
+        "width": "171.977px",
+        "height": ""
+      },
+      "project.stills.image.9": {
+        "width": "271.866px",
+        "height": ""
+      },
+      "project.stills.image.17": {
+        "width": "231.776px",
+        "height": ""
+      },
+      "project.stills.image.13": {
+        "width": "212.158px",
+        "height": ""
+      },
+      "project.stills.image.10": {
+        "width": "272.304px",
         "height": ""
       }
     },
