@@ -54,6 +54,20 @@ body {
   --sans-stroke: 0.035em;
 }
 
+/* Telefono (anche girato di lato): il foglio crema occupa tutta la larghezza e tutto ciò che sta fuori da lui deve essere crema, non scuro. Il fondo
+   scuro (--bg) è solo la «scrivania» attorno al foglio sul computer. Sul telefono compariva come una striscia scura in fondo allo schermo (segnalazione
+   del proprietario, 25 novembre, Safari su iPhone): il foglio arriva fin dove comincia la barra di Safari, e la zona sotto (la barra con l'indirizzo e i
+   pulsanti, e lo spazio oltre il fondo della pagina) mostra lo sfondo della pagina, che Safari usa anche per colorare le sue barre (dal 26 non legge più
+   «theme-color»: prende il colore di sfondo di html e body). Lo stesso sfondo si scopre col rimbalzo oltre la cima e il fondo. Serve anche «html»: il suo
+   sfondo dipinge tutta l'area di lavoro del browser, mentre quello di body copre solo un riquadro alto quanto la finestra. Stessa soglia del foglio per
+   telefono (max-width: 700px); il secondo ramo è il telefono orizzontale (schermo tattile e basso: un tablet è alto più di 500 px e non ci rientra). */
+@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) {
+  html,
+  body {
+    background: var(--paper);
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -86,8 +100,15 @@ a {
   text-decoration: none;
 }
 
-/* Email nei contatti: stesso aspetto del testo; col mouse si attenua come i link in fondo alla home, da tastiera si sottolinea. */
-.mail-link:hover {
+/* Email nei contatti: stesso aspetto del testo; col mouse si attenua come i link in fondo alla home, da tastiera si sottolinea.
+   (20 novembre: la reazione al passaggio del mouse vale solo dove il mouse c'è — «@media (hover: hover)» — e sul telefono c'è la stessa reazione
+   finché si tiene il dito premuto («:active»). Prima, sul telefono, dopo un tocco la parola restava schiarita finché non si toccava altrove.) */
+@media (hover: hover) {
+  .mail-link:hover {
+    opacity: 0.6;
+  }
+}
+.mail-link:active {
   opacity: 0.6;
 }
 .mail-link:focus-visible {
@@ -193,7 +214,12 @@ button {
   cursor: pointer;
 }
 
-.home-list a:hover {
+@media (hover: hover) {
+  .home-list a:hover {
+    opacity: 0.55;
+  }
+}
+.home-list a:active {
   opacity: 0.55;
 }
 
@@ -284,7 +310,13 @@ body.edit-mode .home-view-all-photos-btn:hover {
   transition: opacity 0.2s ease;
 }
 
-.home-word-input:hover {
+/* I nomi dei progetti (e le parole aggiunte) in home: col mouse sopra, o col dito premuto sul telefono, si schiariscono. */
+@media (hover: hover) {
+  .home-word-input:hover {
+    opacity: 0.55;
+  }
+}
+.home-word-input:active {
   opacity: 0.55;
 }
 
@@ -299,7 +331,8 @@ body.edit-mode .home-word-input {
   opacity: 1;
 }
 
-body.edit-mode .home-word-input:hover {
+body.edit-mode .home-word-input:hover,
+body.edit-mode .home-word-input:active {
   opacity: 1;
 }
 
@@ -341,13 +374,33 @@ body.edit-mode .home-word-delete-btn:hover {
 .home-footer {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 12px;
   padding-top: 32px;
   font-size: 0.95rem;
   color: var(--ink);
 }
 
-.home-footer .footer-link:hover {
+/* «core archive» è la porta dell'archivio e deve essere la voce che si clicca di più: una freccia «→» dopo il nome dice «vai» e un po' più
+   di spazio sotto la stacca da contacts e about (idea B del 23 novembre, scelta dal proprietario il 24 novembre, SENZA la riga orizzontale che
+   nello schizzo stava sopra). La freccia è nel CSS e non nel testo del collegamento: il nome resta «core archive» (per chi legge lo schermo il
+   nome non cambia, e la freccia è la stessa «→» delle frecce delle gallerie). Un test (check.js, «Home») la pretende e pretende che non ci sia la riga. */
+/* Dal 17 dicembre le «porte» sono due, una sotto l'altra con lo spazio normale tra le righe: «core archive» e, sotto, «commercial» (stessa scrittura,
+   stessa freccia). Le riconosce la classe .has-arrow ("arrow: true" in FOOTER_LINKS, js/content.js); lo spazio in più sta sopra il primo link che NON è
+   una porta (contacts), cioè sotto l'ultima porta: la distanza da contacts è quella di prima (12 + 22 px). */
+.home-footer .footer-link.has-arrow::after {
+  content: " →";
+  content: " →" / "";
+}
+.home-footer .footer-link.has-arrow + .footer-link:not(.has-arrow) {
+  margin-top: 22px;
+}
+
+@media (hover: hover) {
+  .home-footer .footer-link:hover {
+    opacity: 0.6;
+  }
+}
+.home-footer .footer-link:active {
   opacity: 0.6;
 }
 
@@ -545,6 +598,7 @@ body.edit-mode .topbar-index-input:focus {
 
 .description-track.draggable {
   cursor: grab;
+  /* Il testo si trascina anche col dito (scelta del proprietario, 23 novembre): lì sopra il dito non fa scorrere la pagina. */
   touch-action: none;
   user-select: none;
 }
@@ -617,7 +671,9 @@ body.edit-mode .description-editable {
 .photo-frame {
   display: inline-block;
   position: relative;
-  max-width: 100%;
+  /* "--fit-w": larghezza massima messa dal codice (fitPhotosToWindow in app_v58.js) quando la finestra è bassa e la foto, insieme al
+     vuoto sotto di lei e alla barra con numero e frecce, non ci starebbe. Senza la variabile vale 100 %, come sempre. */
+  max-width: min(100%, var(--fit-w, 100%));
   height: fit-content;
 }
 
@@ -840,7 +896,12 @@ body.edit-mode .grid-btn {
   transition: opacity 0.2s ease;
 }
 
-.nav-arrow:hover {
+@media (hover: hover) {
+  .nav-arrow:hover {
+    opacity: 0.5;
+  }
+}
+.nav-arrow:active {
   opacity: 0.5;
 }
 
@@ -906,7 +967,12 @@ body.edit-mode .grid-btn {
   opacity: 0.7;
 }
 
-.lightbox-close:hover {
+@media (hover: hover) {
+  .lightbox-close:hover {
+    opacity: 1;
+  }
+}
+.lightbox-close:active {
   opacity: 1;
 }
 
@@ -983,7 +1049,10 @@ body.edit-mode .grid-btn {
    home — stessa famiglia, grandezza, peso, interlinea e spessore (lo spessore arriva da body, vedi --sans-stroke) —
    e scritto come in home (maiuscola compresa). Colore: quello del "foglio" beige della pagina (--paper), l'unico
    che qui, sullo sfondo scuro, sta al posto dell'inchiostro scuro dei nomi della home.
-   Posizione e distanza dalla foto: vedi makeZoomable. */
+   Posizione e distanza dalla foto: vedi makeZoomable.
+   Colore (20 novembre, chiesto dal proprietario): come le frecce qui accanto (".lightbox-nav" più sotto) — a riposo un po' più scuro (0,7),
+   col mouse sopra, o sul telefono col dito premuto, più chiaro (1). Prima era al contrario (a riposo pieno, col mouse sopra più scuro:
+   lo faceva uno script con un valore scritto in riga, che qui sotto non avrebbe potuto vincere: per questo lo script non lo fa più). */
 .lightbox-project-label {
   font-family: inherit;
   font-size: 0.95rem;
@@ -991,6 +1060,24 @@ body.edit-mode .grid-btn {
   line-height: 1.5;
   letter-spacing: normal;
   color: var(--paper);
+  opacity: 0.7;
+  /* Stesso ritmo delle frecce: più chiaro in 150 ms appena ci si va sopra; quando ci si allontana resta chiaro ancora un attimo (350 ms)
+     e poi torna più scura in 300 ms — così anche un tocco veloce sul telefono lascia un segno visibile. */
+  transition: opacity 300ms ease 350ms;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .lightbox-project-label:hover {
+    opacity: 1;
+    transition-delay: 0s;
+    transition-duration: 150ms;
+  }
+}
+.lightbox-project-label:active {
+  opacity: 1;
+  transition-delay: 0s;
+  transition-duration: 150ms;
 }
 
 /* Su telefono i nomi della home sono 2pt più piccoli (vedi sopra): anche questo. */
@@ -1001,7 +1088,8 @@ body.edit-mode .grid-btn {
 }
 
 /* Core Archive: frecce avanti/indietro nella foto ingrandita di una parola (vedi zoomGo in app_v58.js). Fisse ai due lati dello
-   schermo, a mezza altezza, nei margini che la foto lascia liberi (3% dello schermo, come in fitTarget): restano sempre nello stesso
+   schermo, a mezza altezza, un po' staccate dal bordo (2% dello schermo, minimo 18 px: dal 19 novembre, prima stavano a filo; chiesto dal
+   proprietario) e nel margine che la foto lascia loro (fitTarget: 3% dello schermo più ZOOM_NAV_ROOM, 34 px): restano sempre nello stesso
    punto, così si può sfogliare cliccando di seguito senza spostare il mouse. Spuntano dopo il volo della foto (350 ms di attesa) e
    spariscono subito alla chiusura. Nascoste del tutto (visibility) finché non c'è una foto aperta: né Tab né lettori di schermo le trovano.
    Stesso colore e stesse frecce (← →) di quelle delle gallerie. Su telefono la foto arriva quasi al bordo: le frecce stanno sopra la foto,
@@ -1010,7 +1098,7 @@ body.edit-mode .grid-btn {
   position: fixed;
   top: 50%;
   z-index: 302;
-  width: max(44px, 3vw);
+  width: 44px;
   height: 64px;
   margin-top: -32px;
   padding: 0;
@@ -1028,8 +1116,8 @@ body.edit-mode .grid-btn {
   touch-action: manipulation; /* due tocchi di seguito su una freccia sono due passaggi, non uno zoom della pagina */
 }
 
-.lightbox-nav.prev { left: 0; }
-.lightbox-nav.next { right: 0; }
+.lightbox-nav.prev { left: max(18px, 2vw); }
+.lightbox-nav.next { right: max(18px, 2vw); }
 
 .lightbox-nav.is-active {
   visibility: visible;
@@ -1038,7 +1126,17 @@ body.edit-mode .grid-btn {
   transition: opacity 300ms ease 350ms, visibility 0s;
 }
 
-.lightbox-nav.is-active:hover,
+/* Più chiara col mouse sopra, da tastiera (focus) e sul telefono col dito premuto: il passaggio del mouse vale solo dove il mouse c'è
+   («hover: hover»), perché sul telefono dopo un tocco resterebbe «incollato» finché non si tocca altrove. */
+@media (hover: hover) {
+  .lightbox-nav.is-active:hover {
+    opacity: 1;
+    transition-delay: 0s;
+    transition-duration: 150ms;
+  }
+}
+
+.lightbox-nav.is-active:active,
 .lightbox-nav.is-active:focus-visible {
   opacity: 1;
   transition-delay: 0s;
@@ -1055,8 +1153,8 @@ body.edit-mode .grid-btn {
     font-size: 1.3rem;
   }
 
-  .lightbox-nav.prev { left: 12px; }
-  .lightbox-nav.next { right: 12px; }
+  .lightbox-nav.prev { left: 16px; }
+  .lightbox-nav.next { right: 16px; }
 }
 
 /* Zoom sul testo: stesso identico rettangolo beige di ".page" (stessa
@@ -1282,6 +1380,12 @@ body.edit-mode .description,
 body.edit-mode .photo-frame {
   outline: 2px dashed #8a3b2b;
   outline-offset: 3px;
+}
+
+/* In modifica la foto ha la misura vera, quella che si salva con le maniglie: mai quella ridotta per la finestra bassa
+   (altrimenti trascinando una maniglia si salverebbe la misura ridotta). */
+body.edit-mode .photo-frame {
+  max-width: 100%;
 }
 
 /* Griglia di allineamento: visibile solo in modalità modifica, per
@@ -2074,7 +2178,12 @@ body.edit-mode .photo-caption-text {
   transition: opacity 0.2s ease;
 }
 
-.archive-word-frame.is-linked:hover {
+@media (hover: hover) {
+  .archive-word-frame.is-linked:hover {
+    opacity: 0.55;
+  }
+}
+.archive-word-frame.is-linked:active {
   opacity: 0.55;
 }
 
@@ -2082,7 +2191,8 @@ body.edit-mode .archive-word-frame.is-linked {
   cursor: text;
 }
 
-body.edit-mode .archive-word-frame.is-linked:hover {
+body.edit-mode .archive-word-frame.is-linked:hover,
+body.edit-mode .archive-word-frame.is-linked:active {
   opacity: 1;
 }
 

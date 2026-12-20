@@ -101,6 +101,40 @@ const LAYOUT = {
 
 const PROJECTS = [
   {
+    slug: "stills",
+    name: "Stills",
+        images: [
+      { caption: "J. Kronester Bavaria Tea Settt", src: "images/stills/stills-1.jpg", captionOffset: { x: 54, y: 0 } },
+      { caption: "pot and bowl", src: "images/stills/stills-2.jpg", width: "562.798px" },
+      { caption: "furla men’s bag", src: "images/stills/stills-3.jpg", width: "384.793px" },
+      { caption: "apples", src: "images/stills/stills-4.jpg" },
+      { caption: "ionia porcelain set", src: "images/stills/stills-5.jpg", width: "587.294px", zoomBox: { width: "971.871px", height: "916.76px" } },
+      { caption: "ikea flowers", src: "images/stills/stills-6.jpg", zoomBox: { width: "1519.8px", height: "1003.05px" } },
+      { caption: "perfume bottle", src: "images/stills/stills-7.jpg", width: "404.55px" },
+      { caption: "table cloth", src: "images/stills/stills-8.jpg", width: "367.115px" },
+      { caption: "chairs", src: "images/stills/stills-9.jpg", width: "395.616px" },
+      { caption: "jewelry, rabat", src: "images/stills/stills-10.jpg", width: "448.578px", zoomBox: { width: "1519.8px", height: "1022px" } },
+      { caption: "mercedes, back seat", src: "images/stills/stills-11.jpg", width: "462.221px" },
+      { caption: "tie, yves saint laurent", src: "images/stills/stills-13.jpg", width: "373.051px", zoomBox: { width: "1519.8px", height: "990.037px" } },
+      { caption: "twins", src: "images/stills/stills-14.jpg" },
+      { caption: "car window", src: "images/stills/stills-15.jpg", width: "341.82px" },
+      { caption: "cutlery", src: "images/stills/stills-16.jpg" },
+    ],
+  },
+  {
+slug: "homes",
+name: "Homes",
+images: [
+{ caption: "wine", src: "images/homes/1 wine.jpg", width: "542.509px", zoomBox: { width: "1267.2px", height: "1022px" } },
+{ caption: "family", src: "images/homes/2 family.jpg", width: "463.138px", zoomBox: { width: "1519.8px", height: "1004.96px" } },
+{ caption: "left", src: "images/homes/3 left.jpg", width: "464.776px" },
+{ caption: "squatting", src: "images/homes/4 squatting.jpg", width: "391.37px", zoomBox: { width: "1519.8px", height: "1022px" } },
+{ caption: "church", src: "images/homes/5 church.jpg", zoomBox: { width: "1519.8px", height: "951.308px" }, width: "413.241px" },
+{ caption: "huts", src: "images/homes/6 huts.jpg", zoomBox: { width: "1519.8px", height: "795.33px" }, width: "466.003px" },
+{ caption: "ongoing", src: "images/homes/7 ongoing.jpg", zoomBox: { width: "1519.8px", height: "882.311px" }, width: "500.574px" },
+],
+},
+  {
     slug: "boudaries",
     name: "Complicity",
         // Nessuna "descriptionBox" qui: la dimensione/posizione di
@@ -143,40 +177,6 @@ mobile: { width: "320px", height: "363px" },
 ],
   },
   {
-slug: "homes",
-name: "Homes",
-images: [
-{ caption: "wine", src: "images/homes/1 wine.jpg", width: "583.004px", zoomBox: { width: "1267.2px", height: "1022px" } },
-{ caption: "family", src: "images/homes/2 family.jpg", width: "463.138px", zoomBox: { width: "1519.8px", height: "1004.96px" } },
-{ caption: "left", src: "images/homes/3 left.jpg", width: "504.941px" },
-{ caption: "squatting", src: "images/homes/4 squatting.jpg", width: "391.37px", zoomBox: { width: "1519.8px", height: "1022px" } },
-{ caption: "church", src: "images/homes/5 church.jpg", width: "445.187px", zoomBox: { width: "1519.8px", height: "951.308px" } },
-{ caption: "huts", src: "images/homes/6 huts.jpg", zoomBox: { width: "1519.8px", height: "795.33px" }, width: "466.003px" },
-{ caption: "ongoing", src: "images/homes/7 ongoing.jpg", zoomBox: { width: "1519.8px", height: "882.311px" }, width: "500.574px" },
-],
-},
-  {
-    slug: "stills",
-    name: "Stills",
-        images: [
-      { caption: "J. Kronester Bavaria Tea Settt", src: "images/stills/stills-1.jpg", captionOffset: { x: 54, y: 0 } },
-      { caption: "pot and bowl", src: "images/stills/stills-2.jpg", width: "562.798px" },
-      { caption: "furla men’s bag", src: "images/stills/stills-3.jpg", width: "408.808px" },
-      { caption: "apples", src: "images/stills/stills-4.jpg" },
-      { caption: "ionia porcelain set", src: "images/stills/stills-5.jpg", width: "587.294px", zoomBox: { width: "971.871px", height: "916.76px" } },
-      { caption: "ikea flowers", src: "images/stills/stills-6.jpg", zoomBox: { width: "1519.8px", height: "1003.05px" } },
-      { caption: "perfume bottle", src: "images/stills/stills-7.jpg", width: "488.255px" },
-      { caption: "table cloth", src: "images/stills/stills-8.jpg", width: "429.924px" },
-      { caption: "chairs", src: "images/stills/stills-9.jpg", width: "415.242px" },
-      { caption: "jewelry, rabat", src: "images/stills/stills-10.jpg", width: "448.578px", zoomBox: { width: "1519.8px", height: "1022px" } },
-      { caption: "mercedes, back seat", src: "images/stills/stills-11.jpg", width: "500.959px" },
-      { caption: "tie, yves saint laurent", src: "images/stills/stills-13.jpg", width: "373.051px", zoomBox: { width: "1519.8px", height: "990.037px" } },
-      { caption: "twins", src: "images/stills/stills-14.jpg" },
-      { caption: "car window", src: "images/stills/stills-15.jpg", width: "341.82px" },
-      { caption: "cutlery", src: "images/stills/stills-16.jpg" },
-    ],
-  },
-  {
     slug: "tower",
     name: "Tower",
     images: [
@@ -185,20 +185,20 @@ images: [
     ],
   },
   {
-    slug: "recognition",
-    name: "Recognition",
+    slug: "counterpart",
+    name: "Counterpart",
         images: [
-      { caption: "fetus", src: "images/recognition/recognition-1.jpg", width: "399.352px" },
-      { caption: "jumping jack", src: "images/recognition/recognition-2.jpg", width: "444.039px", zoomBox: { width: "1519.8px", height: "984.44px" } },
-      { caption: "cake, sponge", src: "images/recognition/recognition-3.jpg", width: "424.93px", zoomBox: { width: "1519.8px", height: "986.118px" } },
-      { caption: "self portrait", src: "images/recognition/recognition-4.jpg", width: "420.817px" },
-      { caption: "circuit", src: "images/recognition/recognition-5.jpg", width: "469.29px" },
-      { caption: "bacon", src: "images/recognition/recognition-6.jpg", width: "533.742px" },
-      { caption: "belvedere", src: "images/recognition/recognition-7.jpg", width: "465.988px" },
-      { caption: "dreamy landscape", src: "images/recognition/recognition-8.jpg" },
-      { caption: "fishes", src: "images/recognition/recognition-9.jpg", width: "577.02px", zoomBox: { width: "1157.48px", height: "992.276px" } },
-      { caption: "cocoon", src: "images/recognition/recognition-10.jpg", width: "400.021px", zoomBox: { width: "1519.8px", height: "1021.99px" } },
-      { caption: "iceberg", src: "images/recognition/recognition-11.jpg", width: "428.314px" },
+      { caption: "fetus", src: "images/counterpart/counterpart-1.jpg", width: "399.352px" },
+      { caption: "jumping jack", src: "images/counterpart/counterpart-2.jpg", width: "444.039px", zoomBox: { width: "1519.8px", height: "984.44px" } },
+      { caption: "cake, sponge", src: "images/counterpart/counterpart-3.jpg", width: "424.93px", zoomBox: { width: "1519.8px", height: "986.118px" } },
+      { caption: "self portrait", src: "images/counterpart/counterpart-4.jpg", width: "420.817px" },
+      { caption: "circuit", src: "images/counterpart/counterpart-5.jpg", width: "469.29px" },
+      { caption: "bacon", src: "images/counterpart/counterpart-6.jpg", width: "533.742px" },
+      { caption: "belvedere", src: "images/counterpart/counterpart-7.jpg", width: "465.988px" },
+      { caption: "dreamy landscape", src: "images/counterpart/counterpart-8.jpg" },
+      { caption: "fishes", src: "images/counterpart/counterpart-9.jpg", width: "577.02px", zoomBox: { width: "1157.48px", height: "992.276px" } },
+      { caption: "cocoon", src: "images/counterpart/counterpart-10.jpg", width: "400.021px", zoomBox: { width: "1519.8px", height: "1021.99px" } },
+      { caption: "iceberg", src: "images/counterpart/counterpart-11.jpg", width: "428.314px" },
     ],
   },
   {
@@ -224,7 +224,7 @@ images: [
   },
   {
     slug: "cement",
-    name: "The Endless Circle",
+    name: "Larvae",
         images: [
       { caption: "dancing", src: "images/cement/dancing.jpg", width: "361.643px", zoomBox: { width: "1519.8px", height: "1010.61px" } },
       { caption: "disassembled body", src: "images/cement/disassembled-body.jpg", width: "475.543px" },
@@ -251,20 +251,14 @@ images: [
         images: [
       { caption: "untitled (part of series)", src: "images/sospension/recognition-1.jpg", captionOffset: { x: 80, y: 0 }, width: "330.219px", zoomBox: { width: "1519.8px", height: "1011.32px" } },
       { caption: "untitled (part of series)", src: "images/sospension/recognition-2.jpg", width: "382.496px" },
-      { caption: "untitled (part of series)", src: "images/sospension/recognition-3.jpg", width: "580.746px" },
-      { caption: "untitled (part of series)", src: "images/sospension/recognition-4.jpg", width: "539.758px", captionOffset: { x: 80, y: 0 }, zoomBox: { width: "780.406px", height: "916.76px" } },
-      { caption: "untitled (part of series)", src: "images/sospension/recognition-6.jpg", width: "416.055px", zoomBox: { width: "1519.8px", height: "1002.29px" } },
+      { caption: "untitled (part of series)", src: "images/sospension/recognition-3.jpg", width: "506.394px" },
+      { caption: "untitled (part of series)", src: "images/sospension/recognition-4.jpg", captionOffset: { x: 80, y: 0 }, zoomBox: { width: "780.406px", height: "916.76px" }, width: "494.776px" },
+      { caption: "untitled (part of series)", src: "images/sospension/recognition-6.jpg", zoomBox: { width: "1519.8px", height: "1002.29px" }, width: "371.624px" },
       { caption: "untitled (part of series)", src: "images/sospension/recognition-7.jpg" },
       { caption: "untitled (part of series)", src: "images/sospension/recognition-8.jpg", width: "347.432px", zoomBox: { width: "1519.8px", height: "1022px" } },
-      { caption: "untitled (part of series)", src: "images/sospension/recognition-9.jpg", width: "563.422px", zoomBox: { width: "869.961px", height: "916.76px" } },
+      { caption: "untitled (part of series)", src: "images/sospension/recognition-9.jpg", zoomBox: { width: "869.961px", height: "916.76px" }, width: "462.208px" },
     ],
   },
-  {
-    slug: "hair",
-    name: "Hair",
-    images: [{ caption: "", src: "images/hair/hair-1.jpg", align: "left", offset: { x: 0, y: 52 }, width: "430.547px" }]
-  },
-
   // Progetto ricreato da zero (era rimasto bloccato da un'eliminazione
   // fatta tempo fa in modalità modifica sul vecchio "orig:0" di questa
   // posizione — vedi imageRemovalId/descriptionRemovalId in app.js, che
@@ -286,14 +280,6 @@ images: [
     images: [{ caption: "embossing", src: "images/moon/moon-1.jpg", align: "left", offset: { x: 0, y: 52 }, width: "413.504px", zoomBox: { width: "863.727px", height: "916.76px" } }],
   },
   {
-    slug: "compression",
-    name: "Compression",
-        images: [
-      { caption: "sunset", src: "images/compression/sunset.JPG", align: "left", offset: { x: 0, y: 52 }, width: "413.033px", zoomBox: { width: "1055.11px", height: "916.76px" } }
-    ],
-  },
-
-  {
     slug: "pile",
     name: "Pile",
         images: [{ caption: "cars", src: "images/pile/cars.JPG" , width: "380px", height: "auto", align: "left", offset: { x: 0, y: 52 }, zoomBox: { width: "1519.8px", height: "778.367px" } }],
@@ -302,24 +288,12 @@ images: [
     slug: "maniac",
     name: "Maniac",
     images: [
-      { caption: "", src: "images/maniac/maniac-1.jpg", zoomBox: { width: "1050.8px", height: "916.76px" } },
-      { caption: "", src: "images/maniac/maniac-2.jpg", zoomBox: { width: "1149.93px", height: "916.76px" } },
-      { caption: "", src: "images/maniac/maniac-3.jpg" },
+      { caption: "", src: "images/maniac/maniac-1.jpg", zoomBox: { width: "1050.8px", height: "916.76px" }, width: "515.871px" },
+      { caption: "", src: "images/maniac/maniac-2.jpg", zoomBox: { width: "1149.93px", height: "916.76px" }, width: "521.181px" },
+      { caption: "", src: "images/maniac/maniac-3.jpg", width: "510.14px" },
       { caption: "", src: "images/maniac/maniac-4.jpg", zoomBox: { width: "1519.8px", height: "1022px" }, width: "332.13px" },
-      { caption: "", src: "images/maniac/maniac-5.jpg" },
+      { caption: "", src: "images/maniac/maniac-5.jpg", width: "471.353px" },
       { caption: "", src: "images/maniac/maniac-6.JPG", width: "331.875px" },
-    ]
-  },
-  {
-    slug: "mediality",
-    name: "Mediality",
-    images: [
-      { caption: "", src: "images/mediality/mediality-1.jpg", zoomBox: { width: "1519.8px", height: "1022px" }, width: "386.195px" },
-      { caption: "", src: "images/mediality/mediality-2.jpg", width: "436.474px" },
-      { caption: "", src: "images/mediality/mediality-3.jpg", zoomBox: { width: "915.969px", height: "916.76px" }, width: "614.141px" },
-      { caption: "", src: "images/mediality/mediality-4.jpg", width: "405.511px", zoomBox: { width: "1519.8px", height: "986.157px" } },
-      { caption: "", src: "images/mediality/mediality-5.jpg", width: "466.388px", zoomBox: { width: "1519.8px", height: "795.457px" } },
-      { caption: "", src: "images/mediality/senza titolo-1-2.JPG", width: "503.383px", zoomBox: { width: "1519.8px", height: "994.45px" } },
     ]
   },
   {
@@ -331,12 +305,24 @@ images: [
     slug: "whitening",
     name: "Whitening",
     images: [{ caption: "", src: "images/whitening/smile.jpg", align: "left", offset: { x: 0, y: 52 }, width: "338.301px", zoomBox: { width: "1519.8px", height: "988.583px" } }]
+  },
+  // «commercial» (17 dicembre): una galleria che scorre in orizzontale come le altre, ma NON è un nome della lista in home ("inHome: false"):
+  // si raggiunge dal collegamento «commercial →» sotto «core archive» (FOOTER_LINKS qui sotto). Le foto si prendono da sole dalla cartella
+  // images/commercial/ (come per ogni progetto: basta copiarcele, niente da scrivere qui), il testo da testi/commercial.txt se lo scrivi.
+  // Con la cartella vuota la pagina c'è ma non ha foto; si riempie appena ne metti.
+  {
+    slug: "commercial",
+    name: "Commercial",
+    inHome: false,
+    images: [],
   }
 ];
 
-// Link del footer, sotto alla lista in home e nella pagina di ogni galleria.
+// Link del footer, sotto alla lista in home. "arrow: true" = una «porta»: freccia «→» dopo il nome (la mette il CSS, non il testo) e, sotto
+// l'ultima porta, un po' di spazio che la stacca dagli altri link. Le porte stanno una sotto l'altra, in cima.
 const FOOTER_LINKS = [
-  { label: "core archive", hash: "#/archive" },
+  { label: "core archive", hash: "#/archive", arrow: true },
+  { label: "commercial", hash: "#/project/commercial", arrow: true },
   { label: "contacts", hash: "#/contacts" },
   { label: "about", hash: "#/about" },
 ];
@@ -348,17 +334,23 @@ const FOOTER_LINKS = [
    ------------------------------------------------------------------------- */
 const ARCHIVE = {
   title: "core archive",
+  // Scritte scelte a mano da mostrare accanto a una foto ingrandita del Core Archive al posto del nome di un progetto (non sono collegamenti).
+  // Legate alla FOTO (percorso, maiuscole indifferenti), non alla parola: valgono per ogni parola che porta a quella foto, e non dipendono
+  // dai dati salvati in modalità modifica (js/site-state.js, memoria del browser): se quelli non si leggono, la scritta c'è comunque.
+  photoLabels: {
+    "images/core archive/tourette.JPG": "part of tourette syndrome project",
+  },
     pages: [
       {
           "id": "page_1",
           "images": [
               {
                   "type": "word",
-                  "text": "back",
-                  "uid": "uid_1791286888502_1417",
-                  "linkedImageSrc": "images/beach/beach-1.jpg",
-                  "linkedImageLinkTo": "project/beach",
-                  "linkedImageProject": "beach"
+                  "text": "remnant of a garment",
+                  "uid": "uid_1795467916564_2136",
+                  "linkedImageSrc": "images/stills/Remnant of a garment.JPG",
+                  "linkedImageLinkTo": "project/stills",
+                  "linkedImageProject": "stills"
               },
               {
                   "type": "word",
@@ -378,8 +370,8 @@ const ARCHIVE = {
                   "type": "word",
                   "text": "fishes",
                   "uid": "uid_1791300380946_5945",
-                  "linkedImageSrc": "images/recognition/recognition-9.jpg",
-                  "linkedImageLinkTo": "project/recognition",
+                  "linkedImageSrc": "images/counterpart/recognition-9.jpg",
+                  "linkedImageLinkTo": "project/counterpart",
                   "linkedImageProject": "recognition"
               },
               {
@@ -425,7 +417,7 @@ const ARCHIVE = {
                   "type": "word",
                   "text": "wire",
                   "uid": "uid_1791600000001_4001",
-                  "linkedImageSrc": "images/boudaries/1 wire.JPG",
+                  "linkedImageSrc": "images/complicity/1 wire.JPG",
                   "linkedImageLinkTo": "project/boudaries",
                   "linkedImageProject": "boudaries"
               },
@@ -433,7 +425,7 @@ const ARCHIVE = {
                   "type": "word",
                   "text": "hill",
                   "uid": "uid_1791300840051_1654",
-                  "linkedImageSrc": "images/boudaries/2 hill.JPG",
+                  "linkedImageSrc": "images/complicity/2 hill.JPG",
                   "linkedImageLinkTo": "project/boudaries",
                   "linkedImageProject": "boudaries"
               },
@@ -443,7 +435,7 @@ const ARCHIVE = {
               },
               {
                   "type": "word",
-                  "text": "murano",
+                  "text": "murano, glasstress",
                   "uid": "uid_1791305668347_6899",
                   "linkedImageSrc": "images/stills/murano.JPG",
                   "linkedImageLinkTo": "project/stills",
@@ -451,11 +443,11 @@ const ARCHIVE = {
               },
               {
                   "type": "word",
-                  "text": "sunset",
-                  "uid": "uid_1791300932325_7275",
-                  "linkedImageSrc": "images/compression/sunset.JPG",
-                  "linkedImageLinkTo": "project/compression",
-                  "linkedImageProject": "compression"
+                  "text": "i watch the sun",
+                  "uid": "uid_1795468220400_8737",
+                  "linkedImageSrc": "images/core archive/compression-5.jpg",
+                  "linkedImageLinkTo": "project/counterpart",
+                  "linkedImageProject": "counterpart"
               },
               {
                   "type": "word",
@@ -464,10 +456,6 @@ const ARCHIVE = {
                   "linkedImageSrc": "images/stills/upside down.JPG",
                   "linkedImageLinkTo": "project/stills",
                   "linkedImageProject": "stills"
-              },
-              {
-                  "type": "break",
-                  "uid": "uid_break_4"
               },
               {
                   "type": "word",
@@ -490,18 +478,19 @@ const ARCHIVE = {
               },
               {
                   "type": "word",
-                  "text": "cocoon",
+                  "text": "shell",
                   "uid": "uid_1791301098682_8677",
-                  "linkedImageSrc": "images/recognition/recognition-10.jpg",
-                  "linkedImageLinkTo": "project/recognition",
+                  "linkedImageSrc": "images/counterpart/recognition-10.jpg",
+                  "linkedImageLinkTo": "project/counterpart",
                   "linkedImageProject": "recognition"
               },
               {
                   "type": "word",
                   "text": "upper middle class",
                   "uid": "uid_1791304250928_133",
-                  "linkedImageSrc": "images/homes/2 family.jpg",
-                  "linkedImageProject": "homes"
+                  "linkedImageSrc": "images/homes/epson0070-positive-2-2.JPG",
+                  "linkedImageProject": "homes",
+                  "linkedImageLinkTo": "project/homes"
               },
               {
                   "type": "word",
@@ -535,8 +524,8 @@ const ARCHIVE = {
                   "type": "word",
                   "text": "cigarettes",
                   "uid": "uid_added_cigarettes",
-                  "linkedImageSrc": "images/recognition/recognition-5.jpg",
-                  "linkedImageLinkTo": "project/recognition",
+                  "linkedImageSrc": "images/counterpart/recognition-5.jpg",
+                  "linkedImageLinkTo": "project/counterpart",
                   "linkedImageProject": "recognition"
               },
               {

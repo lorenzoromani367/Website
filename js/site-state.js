@@ -1,135 +1,22 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 260,
-  "updatedAt": "2026-10-31T11:12:32.113Z",
+  "version": 620,
+  "updatedAt": "2026-12-17T07:22:37.259Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
-    "site-archive-pages-v2": [
-      {
-        "id": "page_1",
-        "images": [
-          {
-            "type": "word",
-            "text": "back",
-            "uid": "uid_1791286888502_1417",
-            "linkedImageSrc": "images/beach/beach-1.jpg",
-            "linkedImageLinkTo": "project/beach"
-          },
-          {
-            "type": "word",
-            "text": "field",
-            "uid": "uid_1791300174629_6130",
-            "linkedImageSrc": "images/core archive/lines-11.jpg"
-          },
-          {
-            "type": "word",
-            "text": "church",
-            "uid": "uid_1791300315480_7880",
-            "linkedImageSrc": "images/core archive/lines-5.jpg"
-          },
-          {
-            "type": "word",
-            "text": "fishes",
-            "uid": "uid_1791300380946_5945",
-            "linkedImageSrc": "images/recognition/recognition-9.jpg",
-            "linkedImageLinkTo": "project/recognition"
-          },
-          {
-            "type": "word",
-            "text": "horse",
-            "uid": "uid_1791300691867_6144",
-            "linkedImageSrc": "images/plastic/plastic-1.jpg",
-            "linkedImageLinkTo": "project/plastic"
-          },
-          {
-            "type": "word",
-            "text": "jewelry, rabat",
-            "uid": "uid_1791300744404_2431",
-            "linkedImageSrc": "images/core archive/stills-10.jpg",
-            "linkedImageLinkTo": "archive"
-          },
-          {
-            "type": "word",
-            "text": "tie, saint laurent",
-            "uid": "uid_1791300788906_8601",
-            "linkedImageSrc": "images/stills/stills-13.jpg",
-            "linkedImageLinkTo": "project/stills"
-          },
-          {
-            "type": "word",
-            "text": "hill",
-            "uid": "uid_1791300840051_1654",
-            "linkedImageSrc": "images/boudaries/2 hill.JPG",
-            "linkedImageLinkTo": "project/boudaries"
-          },
-          {
-            "type": "word",
-            "text": "sunset",
-            "uid": "uid_1791300932325_7275",
-            "linkedImageSrc": "images/compression/sunset.JPG",
-            "linkedImageLinkTo": "project/compression"
-          },
-          {
-            "type": "word",
-            "text": "upside down",
-            "uid": "uid_1791300954219_5972",
-            "linkedImageSrc": "images/stills/upside down.JPG",
-            "linkedImageLinkTo": "project/stills"
-          },
-          {
-            "type": "word",
-            "text": "cocoon",
-            "uid": "uid_1791301098682_8677",
-            "linkedImageSrc": "images/recognition/recognition-10.jpg",
-            "linkedImageLinkTo": "project/recognition"
-          },
-          {
-            "type": "word",
-            "text": "upper middle-class",
-            "uid": "uid_1791304250928_133",
-            "linkedImageSrc": "images/homes/2 family.jpg"
-          },
-          {
-            "type": "word",
-            "text": "delta",
-            "uid": "uid_1791304281103_1664",
-            "linkedImageSrc": "images/core archive/michelin-5.jpg",
-            "linkedImageLinkTo": "archive"
-          },
-          {
-            "type": "word",
-            "text": "porcelain",
-            "uid": "uid_1791304323352_9307",
-            "linkedImageSrc": "images/core archive/stills-5.jpg",
-            "linkedImageLinkTo": "archive"
-          },
-          {
-            "type": "word",
-            "text": "cars",
-            "uid": "uid_1791304360871_8891",
-            "linkedImageSrc": "images/pile/cars.JPG"
-          },
-          {
-            "type": "word",
-            "text": "murano",
-            "uid": "uid_1791305668347_6899"
-          }
-        ]
-      }
-    ],
     "site-archive-pages-v3": [
       {
         "id": "page_1",
         "images": [
           {
             "type": "word",
-            "text": "back",
-            "uid": "uid_1791286888502_1417",
-            "linkedImageSrc": "images/beach/beach-1.jpg",
-            "linkedImageLinkTo": "project/beach",
-            "linkedImageProject": "beach"
+            "text": "remnant of a garment",
+            "uid": "uid_1795467916564_2136",
+            "linkedImageSrc": "images/stills/Remnant of a garment.JPG",
+            "linkedImageLinkTo": "project/stills",
+            "linkedImageProject": "stills"
           },
           {
             "type": "word",
@@ -149,8 +36,8 @@ window.SITE_STATE = {
             "type": "word",
             "text": "fishes",
             "uid": "uid_1791300380946_5945",
-            "linkedImageSrc": "images/recognition/recognition-9.jpg",
-            "linkedImageLinkTo": "project/recognition",
+            "linkedImageSrc": "images/counterpart/recognition-9.jpg",
+            "linkedImageLinkTo": "project/counterpart",
             "linkedImageProject": "recognition"
           },
           {
@@ -196,7 +83,7 @@ window.SITE_STATE = {
             "type": "word",
             "text": "wire",
             "uid": "uid_1791600000001_4001",
-            "linkedImageSrc": "images/boudaries/1 wire.JPG",
+            "linkedImageSrc": "images/complicity/1 wire.JPG",
             "linkedImageLinkTo": "project/boudaries",
             "linkedImageProject": "boudaries"
           },
@@ -204,7 +91,7 @@ window.SITE_STATE = {
             "type": "word",
             "text": "hill",
             "uid": "uid_1791300840051_1654",
-            "linkedImageSrc": "images/boudaries/2 hill.JPG",
+            "linkedImageSrc": "images/complicity/2 hill.JPG",
             "linkedImageLinkTo": "project/boudaries",
             "linkedImageProject": "boudaries"
           },
@@ -214,7 +101,7 @@ window.SITE_STATE = {
           },
           {
             "type": "word",
-            "text": "murano",
+            "text": "murano, glasstress",
             "uid": "uid_1791305668347_6899",
             "linkedImageSrc": "images/stills/murano.JPG",
             "linkedImageLinkTo": "project/stills",
@@ -222,11 +109,11 @@ window.SITE_STATE = {
           },
           {
             "type": "word",
-            "text": "sunset",
-            "uid": "uid_1791300932325_7275",
-            "linkedImageSrc": "images/compression/sunset.JPG",
-            "linkedImageLinkTo": "project/compression",
-            "linkedImageProject": "compression"
+            "text": "i watch the sun",
+            "uid": "uid_1795468220400_8737",
+            "linkedImageSrc": "images/core archive/compression-5.jpg",
+            "linkedImageLinkTo": "project/counterpart",
+            "linkedImageProject": "counterpart"
           },
           {
             "type": "word",
@@ -235,10 +122,6 @@ window.SITE_STATE = {
             "linkedImageSrc": "images/stills/upside down.JPG",
             "linkedImageLinkTo": "project/stills",
             "linkedImageProject": "stills"
-          },
-          {
-            "type": "break",
-            "uid": "uid_break_4"
           },
           {
             "type": "word",
@@ -261,18 +144,19 @@ window.SITE_STATE = {
           },
           {
             "type": "word",
-            "text": "cocoon",
+            "text": "shell",
             "uid": "uid_1791301098682_8677",
-            "linkedImageSrc": "images/recognition/recognition-10.jpg",
-            "linkedImageLinkTo": "project/recognition",
+            "linkedImageSrc": "images/counterpart/recognition-10.jpg",
+            "linkedImageLinkTo": "project/counterpart",
             "linkedImageProject": "recognition"
           },
           {
             "type": "word",
             "text": "upper middle class",
             "uid": "uid_1791304250928_133",
-            "linkedImageSrc": "images/homes/2 family.jpg",
-            "linkedImageProject": "homes"
+            "linkedImageSrc": "images/homes/epson0070-positive-2-2.JPG",
+            "linkedImageProject": "homes",
+            "linkedImageLinkTo": "project/homes"
           },
           {
             "type": "word",
@@ -306,8 +190,8 @@ window.SITE_STATE = {
             "type": "word",
             "text": "cigarettes",
             "uid": "uid_added_cigarettes",
-            "linkedImageSrc": "images/recognition/recognition-5.jpg",
-            "linkedImageLinkTo": "project/recognition",
+            "linkedImageSrc": "images/counterpart/recognition-5.jpg",
+            "linkedImageLinkTo": "project/counterpart",
             "linkedImageProject": "recognition"
           },
           {
@@ -326,25 +210,54 @@ window.SITE_STATE = {
       "project.homes.captionText.@homes/2 family.jpg": "upper-middle class",
       "project.stills.captionText.@stills/stills-1.jpg": "J. Kronester Bavaria Tea Set",
       "project.stills.captionText.@stills/stills-3.jpg": "furla messenger bag",
-      "project.mediality.captionText.@mediality/mediality-1.jpg": "holiday",
-      "project.mediality.captionText.@mediality/mediality-2.jpg": "folds, morocco",
-      "project.mediality.captionText.@mediality/mediality-3.jpg": "bristol",
-      "project.mediality.captionText.@mediality/mediality-4.jpg": "leather arm",
-      "project.mediality.captionText.@mediality/mediality-5.jpg": "pp",
       "project.sofa.captionText.@sofa/sushi discotheque.jpg": "sushi disco",
       "project.whitening.captionText.@whitening/smile.jpg": "smile",
       "project.boudaries.captionText.@boudaries/lines-1-2.jpg": "window",
-      "project.mediality.captionText.@mediality/senza titolo-1.jpg": "free",
       "project.stills.captionText.@stills/upside down.jpg": "upside down, vase",
       "project.stills.captionText.@stills/stills-11.jpg": "mercedes back seat",
       "project.stills.captionText.@stills/stills-10.jpg": "jewelry store, rabat",
       "project.cement.captionText.@cement/sunset-of-flower.jpg": "the sunset of flower \nX1 45 (part I)",
-      "project.sospension.captionText.@sospension/estrangement-4.jpg": "untitled (part of a series)",
-      "project.sospension.captionText.@sospension/estrangement-3.jpg": "untitled (part of a series)",
-      "project.sospension.captionText.@sospension/estrangement-1.jpg": "untitled (part of a series)",
-      "project.cement.captionText.@cement/employee-looking-outside-his-window.jpg": "employee looking outside \nhis window"
+      "project.sospension.captionText.@sospension/estrangement-4.jpg": "man",
+      "project.sospension.captionText.@sospension/estrangement-3.jpg": "suspension",
+      "project.sospension.captionText.@sospension/estrangement-1.jpg": "holiday",
+      "project.cement.captionText.@cement/employee-looking-outside-his-window.jpg": "employee looking outside \nhis window",
+      "project.homes.captionText.@homes/epson0070-positive-2-2.jpg": "upper middle class, \nnorway",
+      "project.homes.captionText.@homes/4 squatting.jpg": "wildfire",
+      "project.homes.captionText.@homes/7 ongoing.jpg": "shadows",
+      "project.counterpart.captionText.@counterpart/epson0059-positive-3-1.jpg": "me as a clock",
+      "project.counterpart.captionText.@counterpart/epson0059-positive-4-1.jpg": "me above an unr, between two candelabra",
+      "project.counterpart.captionText.@counterpart/epson0067-positive-2-1.jpg": "the middle window and autumn leaves",
+      "project.counterpart.captionText.@counterpart/img20250518_15023303-positive-modifica-3-1.jpg": "i'm black and a house",
+      "project.counterpart.captionText.@counterpart/recognition-1.jpg": "my foetus",
+      "project.counterpart.captionText.@counterpart/k100pro92-4-3-2-1.jpg": "i'm there",
+      "project.counterpart.captionText.@counterpart/_02-positive-2-1.jpg": "i'm rock",
+      "project.counterpart.captionText.@counterpart/_03-positive-6-1.jpg": "towel",
+      "project.counterpart.captionText.@counterpart/alkjsdh-1.jpg": "between a head and sanding paper",
+      "project.counterpart.captionText.@counterpart/bwjuju_15-positive-2-1.jpg": "above and between i'm cosy",
+      "project.counterpart.captionText.@counterpart/bwjuju_35-positive-2-1.jpg": "from a roof i jump into the sky",
+      "project.counterpart.captionText.@counterpart/recognition-10.jpg": "shell",
+      "project.counterpart.captionText.@counterpart/recognition-2.jpg": "dreaming with a broken leg",
+      "project.counterpart.captionText.@counterpart/recognition-4.jpg": "shine",
+      "project.counterpart.captionText.@counterpart/vision500_14-2-2-1.jpg": "i watch the sun",
+      "project.counterpart.captionText.@counterpart/recognition-9.jpg": "with fishes",
+      "project.counterpart.captionText.@counterpart/recognition-6.jpg": "clean, no mess",
+      "project.counterpart.captionText.@counterpart/k100pro92-4-2-2-1.jpg": "me as a white shape",
+      "project.stills.captionText.@stills/neon.jpg": "neon light, \ncasa boschi di stefano",
+      "project.stills.captionText.@stills/murano.jpg": "murano, glasstress",
+      "project.stills.captionText.@stills/stills-7.jpg": "grandma's perfume bottle",
+      "project.boudaries.captionText.@boudaries/8 decay.jpg": "noble decay",
+      "project.sospension.captionText.@sospension/recognition-2.jpg": "house",
+      "project.sospension.captionText.@sospension/recognition-6.jpg": "limbo",
+      "project.sospension.captionText.@sospension/recognition-4.jpg": "untitled (wall)",
+      "project.sospension.captionText.@sospension/recognition-3.jpg": "hole",
+      "project.sospension.captionText.@sospension/recognition-1.jpg": "untitled (object)",
+      "project.sospension.captionText.@sospension/recognition-9.jpg": "sardinia",
+      "project.sospension.captionText.@sospension/recognition-8.jpg": "red"
     },
     "site-caption-rebuild-v1": 1,
+    "site-extra-text-v1": {
+      "home": []
+    },
     "site-guides-v1:d": {
       "archive.page.page_1": [
         {
@@ -356,6 +269,13 @@ window.SITE_STATE = {
           "id": 2,
           "axis": "v",
           "pos": 159.1875
+        }
+      ],
+      "project.stills": [
+        {
+          "id": 1,
+          "axis": "h",
+          "pos": 891.796875
         }
       ]
     },
@@ -369,20 +289,15 @@ window.SITE_STATE = {
       ]
     },
     "site-home-hidden-v1": [
-      "p:bar"
+      "p:bar",
+      "p:whitening",
+      "p:mediality"
     ],
     "site-layout-scope-migration-v1": 1,
     "site-order-overrides-v1": {
-      "project.mediality.imageOrder": [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5
-      ],
       "project.homes.imageOrder": [
         0,
+        9,
         1,
         2,
         3,
@@ -394,9 +309,8 @@ window.SITE_STATE = {
       ],
       "project.stills.imageOrder": [
         0,
-        1,
-        2,
         3,
+        2,
         4,
         5,
         6,
@@ -404,11 +318,14 @@ window.SITE_STATE = {
         8,
         9,
         10,
+        23,
+        25,
         11,
         12,
         13,
         17,
         14,
+        22,
         16,
         18,
         15,
@@ -421,14 +338,70 @@ window.SITE_STATE = {
         1,
         2,
         3,
+        11,
         5,
         6,
         7,
         8,
+        12,
+        9,
+        10
+      ],
+      "project.recognition.imageOrder": [
+        0,
+        1,
+        4,
+        5,
+        7,
+        8
+      ],
+      "project.counterpart.imageOrder": [
+        7,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
         9,
         10,
         11,
-        12
+        12,
+        13,
+        14,
+        16,
+        0,
+        17,
+        18
+      ],
+      "project.cement.imageOrder": [
+        3,
+        1,
+        2,
+        5,
+        0,
+        4
+      ],
+      "home.rows": [
+        "p:stills",
+        "p:homes",
+        "p:boudaries",
+        "p:tower",
+        "p:counterpart",
+        "p:michelin",
+        "p:paper-tape",
+        "p:cement",
+        "p:beach",
+        "p:plastic",
+        "p:sospension",
+        "p:fluoxetine",
+        "p:licking",
+        "p:moon",
+        "p:pile",
+        "p:maniac",
+        "p:sofa",
+        "w:word-mxr8f0uj8u0"
       ]
     },
     "site-position-overrides-v1:d": {
@@ -511,13 +484,21 @@ window.SITE_STATE = {
       "project.cement.captionPos.5": {
         "x": 62.37890625,
         "y": 0
+      },
+      "project.counterpart.captionPos.11": {
+        "x": 66.546875,
+        "y": 0
+      },
+      "project.counterpart.captionPos.14": {
+        "x": 61.890625,
+        "y": 0
+      },
+      "project.counterpart.imagePos.18": {
+        "x": 0,
+        "y": 300
       }
     },
     "site-position-overrides-v1:m": {
-      "project.cement.captionPos.5": {
-        "x": -0.3125,
-        "y": 0
-      },
       "archive.bottomIndexPos": {
         "x": -93.859375,
         "y": 26.765625
@@ -529,10 +510,26 @@ window.SITE_STATE = {
     },
     "site-removed-images-v1": {
       "project.stills": [
-        "src:images/stills/senza titolo-1.JPG"
+        "src:images/stills/senza titolo-1.JPG",
+        "src:images/stills/stills-2.jpg",
+        "src:images/stills/pot and bowl.JPG"
       ],
       "project.boudaries": [
-        "src:images/boudaries/6 stage.JPG"
+        "src:images/boudaries/6 stage.JPG",
+        "src:images/boudaries/blanket.JPG"
+      ],
+      "project.homes": [
+        "src:images/homes/2 family.jpg",
+        "src:images/homes/inmates.JPG"
+      ],
+      "project.recognition": [
+        "src:images/recognition/recognition-11.jpg",
+        "src:images/recognition/recognition-4.jpg",
+        "src:images/recognition/recognition-3.jpg",
+        "src:images/recognition/recognition-7.jpg"
+      ],
+      "project.counterpart": [
+        "src:images/counterpart/recognition-5.jpg"
       ]
     },
     "site-size-overrides-v1:d": {
@@ -542,18 +539,6 @@ window.SITE_STATE = {
       },
       "archive.page.page_1.size.uid_1791301098682_8677": {
         "width": "50.8828px",
-        "height": ""
-      },
-      "project.mediality.image.2": {
-        "width": "614.141px",
-        "height": ""
-      },
-      "project.mediality.zoom.3": {
-        "width": "1519.8px",
-        "height": "986.157px"
-      },
-      "project.mediality.image.5": {
-        "width": "557.624px",
         "height": ""
       },
       "archive.page.page_1.zoom.uid_1791286888502_1417": {
@@ -596,12 +581,8 @@ window.SITE_STATE = {
         "width": "944.355px",
         "height": "916.76px"
       },
-      "zoom:images/mediality/senza titolo-1.jpg": {
-        "width": "944.355px",
-        "height": "916.76px"
-      },
       "zoom:images/core archive/tourette.jpg": {
-        "width": "944.355px",
+        "width": "891.543px",
         "height": "916.76px"
       },
       "archive.page.page_1.zoom.uid_1791300380946_5945": {
@@ -629,10 +610,6 @@ window.SITE_STATE = {
         "height": "916.76px"
       },
       "archive.page.page_1.zoom.uid_1791300932325_7275": {
-        "width": "1055.11px",
-        "height": "916.76px"
-      },
-      "zoom:images/compression/sunset.jpg": {
         "width": "1055.11px",
         "height": "916.76px"
       },
@@ -669,7 +646,7 @@ window.SITE_STATE = {
         "height": "1022px"
       },
       "project.boudaries.image.6": {
-        "width": "576.486px",
+        "width": "511.111px",
         "height": ""
       },
       "project.boudaries.zoom.6": {
@@ -681,11 +658,11 @@ window.SITE_STATE = {
         "height": "916.76px"
       },
       "project.boudaries.image.7": {
-        "width": "536.547px",
+        "width": "480.951px",
         "height": ""
       },
       "project.boudaries.image.9": {
-        "width": "547.395px",
+        "width": "493.424px",
         "height": ""
       },
       "project.boudaries.image.10": {
@@ -697,7 +674,7 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.homes.image.8": {
-        "width": "461.947px",
+        "width": "396.646px",
         "height": ""
       },
       "project.boudaries.zoom.9": {
@@ -709,16 +686,16 @@ window.SITE_STATE = {
         "height": "916.76px"
       },
       "project.boudaries.image.8": {
-        "width": "514.625px",
+        "width": "466.401px",
         "height": ""
       },
       "project.homes.image.7": {
-        "width": "456.956px",
+        "width": "415.641px",
         "height": ""
       },
       "project.homes.zoom.7": {
         "width": "1519.8px",
-        "height": "804.832px"
+        "height": "948.695px"
       },
       "zoom:images/homes/inmates.jpg": {
         "width": "1519.8px",
@@ -749,7 +726,7 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.stills.image.20": {
-        "width": "566.958px",
+        "width": "454.076px",
         "height": ""
       },
       "project.stills.zoom.20": {
@@ -757,23 +734,23 @@ window.SITE_STATE = {
         "height": "916.76px"
       },
       "zoom:images/stills/stills-17.jpg": {
-        "width": "1036.66px",
+        "width": "777.609px",
         "height": "916.76px"
       },
       "project.stills.zoom.16": {
         "width": "1519.8px",
-        "height": "749.334px"
+        "height": "902.753px"
       },
       "zoom:images/stills/turbojet motor glider.jpg": {
         "width": "1519.8px",
         "height": "749.334px"
       },
       "project.stills.image.17": {
-        "width": "604.919px",
+        "width": "544.833px",
         "height": ""
       },
       "project.homes.image.6": {
-        "width": "500.574px",
+        "width": "441.856px",
         "height": ""
       },
       "project.cement.image.0": {
@@ -829,15 +806,15 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.sospension.image.7": {
-        "width": "512.912px",
+        "width": "459.124px",
         "height": ""
       },
       "project.sospension.image.8": {
-        "width": "512.004px",
+        "width": "410.605px",
         "height": ""
       },
       "project.sospension.image.9": {
-        "width": "395.718px",
+        "width": "355.695px",
         "height": ""
       },
       "project.maniac.image.3": {
@@ -848,36 +825,316 @@ window.SITE_STATE = {
         "width": "331.875px",
         "height": ""
       },
-      "project.mediality.image.0": {
-        "width": "386.195px",
-        "height": ""
-      },
-      "project.mediality.image.1": {
-        "width": "436.474px",
-        "height": ""
-      },
-      "project.mediality.image.3": {
-        "width": "405.511px",
-        "height": ""
-      },
-      "project.mediality.image.4": {
-        "width": "466.388px",
-        "height": ""
-      },
-      "project.mediality.zoom.4": {
-        "width": "1519.8px",
-        "height": "795.457px"
-      },
-      "zoom:images/mediality/mediality-5.jpg": {
-        "width": "1519.8px",
-        "height": "795.457px"
-      },
       "project.homes.image.2": {
         "width": "504.941px",
         "height": ""
       },
       "project.homes.image.5": {
         "width": "466.003px",
+        "height": ""
+      },
+      "project.stills.zoom.17": {
+        "width": "913.477px",
+        "height": "916.76px"
+      },
+      "zoom:images/stills/sophienwald wine glasses.jpg": {
+        "width": "913.477px",
+        "height": "916.76px"
+      },
+      "zoom:images/stills/oval pendant on a thin chain.jpg": {
+        "width": "1519.8px",
+        "height": "902.753px"
+      },
+      "project.stills.image.16": {
+        "width": "386.159px",
+        "height": ""
+      },
+      "project.stills.zoom.19": {
+        "width": "917.152px",
+        "height": "916.76px"
+      },
+      "zoom:images/stills/glass bottles.jpg": {
+        "width": "917.152px",
+        "height": "916.76px"
+      },
+      "project.stills.image.24": {
+        "width": "562.123px",
+        "height": ""
+      },
+      "project.stills.zoom.24": {
+        "width": "777.609px",
+        "height": "916.76px"
+      },
+      "project.homes.image.9": {
+        "width": "437.989px",
+        "height": ""
+      },
+      "zoom:images/homes/epson0070-positive-2-2.jpg": {
+        "width": "1519.8px",
+        "height": "948.695px"
+      },
+      "project.stills.image.22": {
+        "width": "373.6px",
+        "height": ""
+      },
+      "project.stills.image.14": {
+        "width": "453.458px",
+        "height": ""
+      },
+      "project.stills.zoom.14": {
+        "width": "1519.8px",
+        "height": "737.543px"
+      },
+      "zoom:images/stills/frederique constant wristwatch.jpg": {
+        "width": "1519.8px",
+        "height": "737.543px"
+      },
+      "project.stills.zoom.13": {
+        "width": "1519.8px",
+        "height": "735.559px"
+      },
+      "zoom:images/stills/box-bezel ring.jpg": {
+        "width": "1519.8px",
+        "height": "735.559px"
+      },
+      "project.stills.image.25": {
+        "width": "475.495px",
+        "height": ""
+      },
+      "project.stills.zoom.25": {
+        "width": "1519.8px",
+        "height": "783.309px"
+      },
+      "zoom:images/stills/shirt and kimono.jpg": {
+        "width": "1519.8px",
+        "height": "783.309px"
+      },
+      "project.stills.image.23": {
+        "width": "512.411px",
+        "height": ""
+      },
+      "project.counterpart.image.0": {
+        "width": "477.614px",
+        "height": ""
+      },
+      "project.counterpart.zoom.0": {
+        "width": "933.637px",
+        "height": "916.76px"
+      },
+      "zoom:images/counterpart/k100pro92-4-2-2-1.jpg": {
+        "width": "933.637px",
+        "height": "916.76px"
+      },
+      "project.counterpart.image.7": {
+        "width": "413.222px",
+        "height": ""
+      },
+      "project.counterpart.image.8": {
+        "width": "546.11px",
+        "height": ""
+      },
+      "project.counterpart.zoom.8": {
+        "width": "1221.7px",
+        "height": "916.76px"
+      },
+      "zoom:images/counterpart/epson0059-positive-4-1.jpg": {
+        "width": "1221.7px",
+        "height": "916.76px"
+      },
+      "project.counterpart.zoom.9": {
+        "width": "1065.65px",
+        "height": "916.76px"
+      },
+      "zoom:images/counterpart/epson0067-positive-2-1.jpg": {
+        "width": "1065.65px",
+        "height": "916.76px"
+      },
+      "project.counterpart.image.10": {
+        "width": "469.129px",
+        "height": ""
+      },
+      "project.counterpart.zoom.10": {
+        "width": "1180.14px",
+        "height": "916.76px"
+      },
+      "zoom:images/counterpart/img20250518_15023303-positive-modifica-3-1.jpg": {
+        "width": "1180.14px",
+        "height": "916.76px"
+      },
+      "project.counterpart.image.11": {
+        "width": "330.152px",
+        "height": ""
+      },
+      "project.counterpart.image.1": {
+        "width": "487.175px",
+        "height": ""
+      },
+      "project.counterpart.zoom.1": {
+        "width": "703.488px",
+        "height": "916.76px"
+      },
+      "zoom:images/counterpart/k100pro92-4-3-2-1.jpg": {
+        "width": "703.488px",
+        "height": "916.76px"
+      },
+      "project.counterpart.image.2": {
+        "width": "511.761px",
+        "height": ""
+      },
+      "project.counterpart.zoom.2": {
+        "width": "1369.62px",
+        "height": "918.974px"
+      },
+      "zoom:images/counterpart/_02-positive-2-1.jpg": {
+        "width": "1369.62px",
+        "height": "918.974px"
+      },
+      "project.counterpart.image.3": {
+        "width": "405.992px",
+        "height": ""
+      },
+      "project.counterpart.image.4": {
+        "width": "483.473px",
+        "height": ""
+      },
+      "project.counterpart.image.5": {
+        "width": "531.737px",
+        "height": ""
+      },
+      "project.counterpart.image.6": {
+        "width": "383.749px",
+        "height": ""
+      },
+      "project.counterpart.image.12": {
+        "width": "355.104px",
+        "height": ""
+      },
+      "project.counterpart.zoom.12": {
+        "width": "1519.8px",
+        "height": "1022px"
+      },
+      "zoom:images/counterpart/recognition-10.jpg": {
+        "width": "1519.8px",
+        "height": "1022px"
+      },
+      "project.counterpart.image.13": {
+        "width": "371.805px",
+        "height": ""
+      },
+      "project.counterpart.image.14": {
+        "width": "352.279px",
+        "height": ""
+      },
+      "project.counterpart.zoom.14": {
+        "width": "1519.8px",
+        "height": "1022px"
+      },
+      "zoom:images/counterpart/recognition-4.jpg": {
+        "width": "1519.8px",
+        "height": "1022px"
+      },
+      "project.counterpart.image.18": {
+        "width": "543.387px",
+        "height": ""
+      },
+      "project.counterpart.zoom.18": {
+        "width": "1263.44px",
+        "height": "916.76px"
+      },
+      "zoom:images/counterpart/vision500_14-2-2-1.jpg": {
+        "width": "1263.44px",
+        "height": "916.76px"
+      },
+      "project.counterpart.image.16": {
+        "width": "426.37px",
+        "height": ""
+      },
+      "archive.page.page_1.zoom.uid_1795468220400_8737": {
+        "width": "1068.6px",
+        "height": "916.76px"
+      },
+      "zoom:images/core archive/compression-5.jpg": {
+        "width": "1068.6px",
+        "height": "916.76px"
+      },
+      "project.stills.captionSize.@stills/neon.jpg": {
+        "width": "196.961px",
+        "height": ""
+      },
+      "project.stills.image.13": {
+        "width": "416.414px",
+        "height": ""
+      },
+      "project.stills.image.10": {
+        "width": "462.221px",
+        "height": ""
+      },
+      "project.stills.image.8": {
+        "width": "395.616px",
+        "height": ""
+      },
+      "project.stills.image.7": {
+        "width": "367.115px",
+        "height": ""
+      },
+      "project.stills.image.6": {
+        "width": "404.55px",
+        "height": ""
+      },
+      "project.stills.image.2": {
+        "width": "384.793px",
+        "height": ""
+      },
+      "project.homes.image.1": {
+        "width": "464.776px",
+        "height": ""
+      },
+      "project.homes.image.3": {
+        "width": "413.241px",
+        "height": ""
+      },
+      "project.homes.image.0": {
+        "width": "542.509px",
+        "height": ""
+      },
+      "project.counterpart.image.17": {
+        "width": "465.674px",
+        "height": ""
+      },
+      "project.counterpart.image.9": {
+        "width": "500.569px",
+        "height": ""
+      },
+      "project.sospension.image.3": {
+        "width": "494.776px",
+        "height": ""
+      },
+      "project.sospension.image.2": {
+        "width": "506.394px",
+        "height": ""
+      },
+      "project.sospension.image.6": {
+        "width": "462.208px",
+        "height": ""
+      },
+      "project.sospension.image.4": {
+        "width": "371.624px",
+        "height": ""
+      },
+      "project.maniac.image.2": {
+        "width": "510.14px",
+        "height": ""
+      },
+      "project.maniac.image.1": {
+        "width": "521.181px",
+        "height": ""
+      },
+      "project.maniac.image.0": {
+        "width": "515.871px",
+        "height": ""
+      },
+      "project.maniac.image.4": {
+        "width": "471.353px",
         "height": ""
       }
     },
@@ -898,10 +1155,6 @@ window.SITE_STATE = {
         "width": "233.293px",
         "height": ""
       },
-      "project.compression.image.0": {
-        "width": "299.795px",
-        "height": ""
-      },
       "project.moon.image.0": {
         "width": "271.867px",
         "height": ""
@@ -912,10 +1165,6 @@ window.SITE_STATE = {
       },
       "project.fluoxetine.image.0": {
         "width": "250.394px",
-        "height": ""
-      },
-      "project.hair.image.0": {
-        "width": "272.143px",
         "height": ""
       },
       "project.plastic.image.0": {
@@ -1003,7 +1252,7 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.homes.image.2": {
-        "width": "273.639px",
+        "width": "242.332px",
         "height": ""
       },
       "project.homes.image.5": {
@@ -1106,16 +1355,72 @@ window.SITE_STATE = {
         "width": "270.885px",
         "height": ""
       },
-      "project.mediality.image.2": {
-        "width": "272.514px",
-        "height": ""
-      },
-      "project.mediality.image.5": {
-        "width": "277.83px",
-        "height": ""
-      },
       "project.cement.image.0": {
         "width": "248.207px",
+        "height": ""
+      },
+      "project.counterpart.image.11": {
+        "width": "224.652px",
+        "height": ""
+      },
+      "project.counterpart.image.13": {
+        "width": "255.006px",
+        "height": ""
+      },
+      "project.counterpart.image.14": {
+        "width": "233.94px",
+        "height": ""
+      },
+      "project.cement.image.5": {
+        "width": "194.008px",
+        "height": ""
+      },
+      "project.cement.image.4": {
+        "width": "236.984px",
+        "height": ""
+      },
+      "project.homes.image.1": {
+        "width": "259.926px",
+        "height": ""
+      },
+      "project.homes.image.3": {
+        "width": "244.605px",
+        "height": ""
+      },
+      "project.homes.image.4": {
+        "width": "255.004px",
+        "height": ""
+      },
+      "project.counterpart.image.1": {
+        "width": "285.465px",
+        "height": ""
+      },
+      "project.counterpart.image.2": {
+        "width": "277.107px",
+        "height": ""
+      },
+      "project.counterpart.image.4": {
+        "width": "277.231px",
+        "height": ""
+      },
+      "project.counterpart.image.5": {
+        "width": "270.446px",
+        "height": ""
+      },
+      "project.counterpart.image.9": {
+        "width": "279.359px",
+        "height": ""
+      },
+      "project.counterpart.image.10": {
+        "width": "265.847px",
+        "height": ""
+      },
+      "project.counterpart.image.0": {
+        "width": "279.35px",
+        "height": ""
+      },
+      "project.counterpart.image.17": {
+        "width": "266.135px",
         "height": ""
       }
     },

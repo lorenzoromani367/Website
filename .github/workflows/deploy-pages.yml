@@ -18,9 +18,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      # Indirizzo del tentativo che è riuscito: il secondo se c'è stato, altrimenti il primo (un passo fallito non dà
-      # nessun indirizzo: nella corsa 234 "Evaluated environment url:" era vuoto).
-      url: ${{ steps.deployment_retry.outputs.page_url || steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url || steps.deployment3.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -61,24 +59,31 @@ jobs:
         with:
           path: "_site"
 
-      # Ogni tanto GitHub non elenca ancora il pacchetto appena caricato e la pubblicazione si fermava dopo un secondo con
-      # "Found 0 artifact(s)" (corse 231 e 234 del 19 novembre; nella 234 il pacchetto veniva cercato 0,4 secondi dopo il
-      # caricamento; era regolare, solo non ancora nell'elenco) lasciando online la versione di prima. Quindi il PRIMO
-      # tentativo non ferma il lavoro se fallisce (continue-on-error): si aspettano 30 secondi e si riprova UNA volta con lo
-      # stesso pacchetto (cosa si pubblica non cambia). Se anche il secondo tentativo fallisce il lavoro diventa rosso, come prima.
-      # Si guarda "outcome" e non "failure()": con continue-on-error il passo fallito risulta comunque riuscito (conclusion).
+      # GitHub a volte non trova ancora il file appena caricato: il passo che pubblica scrive «Found 0 artifact(s)» / «No artifacts named "github-pages" were
+      # found for this workflow run» e la pubblicazione fallisce anche se il file c'è (23-24 novembre: cinque pubblicazioni su sette fallite così al primo
+      # tentativo; un paio di minuti dopo il file risultava nell'elenco). Aspettare che l'elenco «normale» di GitHub mostri il file non basta (24 novembre,
+      # 12:03: l'elenco lo mostrava subito e il passo che pubblica no: guardano due servizi diversi). Si riprova quindi a pubblicare, dopo una pausa:
+      # tre tentativi in tutto (subito, dopo 20 secondi, dopo altri 60). Se falliscono tutti e tre la pubblicazione risulta fallita, come prima.
       - name: Deploy to GitHub Pages
         id: deployment
-        continue-on-error: true
         uses: actions/deploy-pages@v4
+        continue-on-error: true
 
-      - name: Wait 30 seconds before the second attempt
+      - name: Pause before the second try
         if: steps.deployment.outcome == 'failure'
-        run: |
-          echo "::warning title=Secondo tentativo di pubblicazione::Il primo tentativo di pubblicare non è riuscito (di solito GitHub non vede ancora il pacchetto appena caricato). Aspetto 30 secondi e riprovo una volta."
-          sleep 30
+        run: sleep 20
 
-      - name: Deploy to GitHub Pages (second attempt)
-        id: deployment_retry
+      - name: Deploy to GitHub Pages (second try)
+        id: deployment2
         if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Pause before the last try
+        if: steps.deployment.outcome == 'failure' && steps.deployment2.outcome == 'failure'
+        run: sleep 60
+
+      - name: Deploy to GitHub Pages (last try)
+        id: deployment3
+        if: steps.deployment.outcome == 'failure' && steps.deployment2.outcome == 'failure'
         uses: actions/deploy-pages@v4

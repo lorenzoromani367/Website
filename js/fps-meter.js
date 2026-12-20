@@ -175,7 +175,7 @@
   };
   const holdLines = (limit) => {
     const log = window.__framingLog;
-    const conditions = `riduci movimento: ${media("(prefers-reduced-motion: reduce)") ? "SÌ (non cambia la discesa accompagnata)" : "no"} · schermo tattile: ${media("(pointer: coarse)") ? "SÌ" : "no"} · modalità modifica: ${document.body.classList.contains("edit-mode") ? "SÌ" : "no"}`;
+    const conditions = `riduci movimento: ${media("(prefers-reduced-motion: reduce)") ? "SÌ (non cambia la discesa accompagnata; la pagina bloccata del telefono scivola lo stesso)" : "no"} · schermo tattile: ${media("(pointer: coarse)") ? "SÌ" : "no"} · modalità modifica: ${document.body.classList.contains("edit-mode") ? "SÌ" : "no"}`;
     if (!Array.isArray(log)) return ["Barra ferma: questa pagina non ha il codice nuovo (ricaricare con Cmd+Maiusc+R)", conditions];
     // Accompagnamento verso il fondo (assistState in app_v58.js): attivo adesso, o cosa lo ferma
     const assist = typeof window.__assistState === "function" ? window.__assistState() : null;
@@ -184,7 +184,46 @@
         + (assist.glide ? `. Ultima discesa accompagnata: ${assist.glide.ms} ms per ${assist.glide.px} px (${Math.round((Date.now() - assist.glide.at) / 1000)} s fa)` : ". Nessuna discesa accompagnata da quando la pagina è aperta")
         + (assist.stats ? `. Scatti di rotella visti dal sito: ${assist.stats.wheels} (${assist.stats.uncancelable} non annullabili), discese partite: ${assist.stats.taken}, scatti assorbiti: ${assist.stats.absorbed}${assist.stats.last ? `; l'ultimo: ${assist.stats.last}` : ""}` : "")
       : "Accompagnamento verso il fondo: non c'è in questa pagina (non è una galleria, o la pagina non ha il codice nuovo: ricaricare con Cmd+Maiusc+R)";
+    // Foto rimpicciolite perché stiano nella finestra insieme alla barra (fitPhotosToWindow in app_v58.js, dal 24 novembre)
+    const fit = assist && assist.fit;
+    const fitLine = fit
+      ? (fit.active
+        ? (fit.shrunk
+          ? `Foto ridotte per la finestra (${innerHeight} px di altezza): ${fit.shrunk} su ${fit.photos}, al massimo −${Math.round(fit.maxShrink * 100)} % (tetto −${Math.round((fit.cap || 0) * 100)} %)`
+          : fit.wanted > (fit.cap || 0) ? `Foto ridotte per la finestra (${innerHeight} px di altezza): nessuna, ${fit.reason}` : `Foto ridotte per la finestra (${innerHeight} px di altezza): nessuna (la finestra è abbastanza alta)`)
+        : `Foto ridotte per la finestra: no (${fit.reason})`)
+      : null;
     const lines = [log.length ? `Barra ferma, ultimi scorrimenti della galleria (${log.length}):` : "Barra ferma: nessuno scorrimento della galleria da quando la pagina è aperta", conditions, assistLine];
+    if (fitLine) lines.push(fitLine + (document.body.classList.contains("edit-mode") ? " — in modalità modifica si vedono le misure vere, senza riduzione" : ""));
+    // La pagina a due posizioni sul telefono (dal 15 dicembre): gli ultimi agganci in alto o in fondo
+    const snaps = window.__snapLog;
+    if (Array.isArray(snaps)) {
+      lines.push(snaps.length
+        ? `Pagina a due posizioni (telefono), ultimi agganci (${snaps.length}): ` + snaps.slice(-6).reverse().map((g) => `${g.how === "bloccata" ? "bloccata: " : "a dito alzato: "}partita da ${g.from} px, ferma a ${g.rest} px → ${g.to === 0 ? "in alto" : `in fondo (${g.to} px)`}`).join(" | ")
+        : "Pagina a due posizioni (telefono): nessun aggancio da quando la pagina è aperta");
+    }
+    // La pagina bloccata (dal 15 dicembre, sera): per ogni gesto in verticale, se l'ha preso il sito o l'ha lasciato al browser, e perché (anche «non attiva: …»: cosa la ferma su questo telefono)
+    const locks = window.__lockLog;
+    if (Array.isArray(locks)) {
+      lines.push(locks.length
+        ? `Pagina bloccata (telefono), ultimi gesti (${locks.length}): ` + locks.slice(-8).reverse().map((g) => `${g.claimed ? "PRESO" : g.held ? "TENUTA FERMA" : "lasciato al browser"}: ${g.why}${g.from !== undefined ? ` (da ${g.from} a ${g.to} px)` : ""}${g.dy !== undefined ? ` [dito ${g.dx > 0 ? "+" : ""}${g.dx}, ${g.dy > 0 ? "+" : ""}${g.dy} px]` : ""}`).join(" | ")
+        : "Pagina bloccata (telefono): nessun gesto da quando la pagina è aperta (se hai toccato la galleria da un telefono e qui non c'è niente, la pagina non ha il codice nuovo: ricaricare)");
+    }
+    // Il controllo della versione (tornando nella scheda): cosa ha trovato l'ultima volta (app_v58.js, «Una scheda rimasta aperta»)
+    const fresh = window.__freshLog;
+    lines.push(fresh
+      ? `Ultimo controllo della versione (${fresh.how}, ${Math.max(0, Math.round((Date.now() - fresh.at) / 1000))} s fa): la pagina aperta è ${String(fresh.mine).slice(0, 7)}, il sito ha ${fresh.seen ? String(fresh.seen).slice(0, 7) : "?"}: ${fresh.did || "in corso"}`
+      : "Controllo della versione: non ancora fatto (si fa tornando nella scheda dopo almeno 20 s; sul computer di casa non c'è)");
+    // Lo scivolamento della pagina (15 dicembre, sera): quanto è durato l'ultimo (parte piano e frena piano; da 0,45 a 1,15 s secondo la strada), per tarare la velocità dal telefono vero
+    const glide = window.__lastGlide;
+    if (glide) lines.push(`Ultimo scivolamento della pagina (telefono): ${glide.ms} ms, da ${glide.from} a ${glide.to} px (${glide.kind === "top" ? "in alto" : glide.kind === "bottom" ? "in fondo" : "a un punto"})${/[?&]glide=/.test(location.search) ? " — velocità scelta nell'indirizzo (?glide=lento o ?glide=veloce)" : ""}`);
+    // Il pollice che comanda (dal 13 dicembre): gli ultimi gesti sulle gallerie, per tarare la velocità dal telefono vero
+    const finger = window.__fingerLog;
+    if (Array.isArray(finger)) {
+      lines.push(finger.length
+        ? `Pollice che comanda, ultimi gesti (${finger.length}): ` + finger.slice(-6).reverse().map((g) => `dito ${g.dx > 0 ? "+" : ""}${g.dx} px a ${g.v} px/ms (+ = verso destra) → ${g.photos > 0 ? `${g.photos} foto avanti` : g.photos < 0 ? `${-g.photos} foto indietro` : "stessa foto"}, scorrimento di ${g.ms} ms${g.cancelled ? " (annullato)" : ""}`).join(" | ")
+        : "Pollice che comanda: nessun gesto sulla galleria da quando la pagina è aperta");
+    }
     log.slice(-limit).reverse().forEach((e) => lines.push(`- ${describeHold(e)} (${e.hash || "#/"})`));
     return lines;
   };
@@ -217,7 +256,10 @@
   const render = () => {
     if (!textEl) return;
     const s = summary();
+    // La versione del codice che gira in questa pagina (le ultime due voci del nome): da un telefono è il modo più rapido per vedere se ha il codice nuovo
+    const build = String(window.SITE_BUILD || "").split(" + ").slice(-2).join(" + ");
     const rows = [
+      `Versione: ${build || "vecchia (senza nome): ricaricare la pagina"}${window.SITE_VERSION && window.SITE_VERSION !== "dev" ? ` · ${String(window.SITE_VERSION).slice(0, 7)}` : ""}`,
       `Fluidità: ${s.lastSecond} fotogrammi/s (schermo ~${s.hz} Hz)`,
       `Il più lento: ${fmt(s.worst)} negli ultimi 10 s, ${worstEver ? fmt(worstEver.dt) : "-"} in tutto`,
       `Buchi (${Math.round(s.seconds)} s): ${gapCount} · oltre 50 ms: ${gapOver50} · oltre 100 ms: ${gapOver100}`,
