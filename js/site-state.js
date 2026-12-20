@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 620,
-  "updatedAt": "2026-12-17T07:22:37.259Z",
+  "version": 721,
+  "updatedAt": "2026-12-20T17:56:01.470Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -75,9 +75,9 @@ window.SITE_STATE = {
             "type": "word",
             "text": "tie saint laurent",
             "uid": "uid_1791300788906_8601",
-            "linkedImageSrc": "images/stills/stills-13.jpg",
-            "linkedImageLinkTo": "project/stills",
-            "linkedImageProject": "stills"
+            "linkedImageSrc": "images/commercial/Dries Van Noten tie.jpg",
+            "linkedImageLinkTo": "project/commercial",
+            "linkedImageProject": "commercial"
           },
           {
             "type": "word",
@@ -127,9 +127,9 @@ window.SITE_STATE = {
             "type": "word",
             "text": "porcelain",
             "uid": "uid_1791304323352_9307",
-            "linkedImageSrc": "images/stills/stills-5.jpg",
+            "linkedImageSrc": "images/commercial/ionia pocelain set.jpg",
             "linkedImageLinkTo": "archive",
-            "linkedImageProject": "stills"
+            "linkedImageProject": "commercial"
           },
           {
             "type": "word",
@@ -308,30 +308,25 @@ window.SITE_STATE = {
         8
       ],
       "project.stills.imageOrder": [
-        0,
-        3,
+        1,
+        20,
         2,
+        3,
         4,
         5,
         6,
         7,
+        19,
         8,
         9,
-        10,
-        23,
-        25,
-        11,
         12,
-        13,
         17,
+        11,
+        13,
+        10,
         14,
-        22,
-        16,
-        18,
         15,
-        19,
-        20,
-        21
+        16
       ],
       "project.boudaries.imageOrder": [
         0,
@@ -472,10 +467,6 @@ window.SITE_STATE = {
       "project.boudaries.imagePos.9": {
         "x": -0.296875,
         "y": 300
-      },
-      "project.stills.captionPos.0": {
-        "x": 53.98046875,
-        "y": 0
       },
       "project.cement.captionPos.4": {
         "x": 65.1015625,
@@ -717,7 +708,7 @@ window.SITE_STATE = {
         "width": "859.578px",
         "height": "916.76px"
       },
-      "project.stills.image.19": {
+      "project.stills.image.14": {
         "width": "481.755px",
         "height": ""
       },
@@ -725,11 +716,11 @@ window.SITE_STATE = {
         "width": "463.961px",
         "height": ""
       },
-      "project.stills.image.20": {
+      "project.stills.image.15": {
         "width": "454.076px",
         "height": ""
       },
-      "project.stills.zoom.20": {
+      "project.stills.zoom.15": {
         "width": "1036.66px",
         "height": "916.76px"
       },
@@ -737,7 +728,7 @@ window.SITE_STATE = {
         "width": "777.609px",
         "height": "916.76px"
       },
-      "project.stills.zoom.16": {
+      "project.stills.zoom.11": {
         "width": "1519.8px",
         "height": "902.753px"
       },
@@ -745,7 +736,7 @@ window.SITE_STATE = {
         "width": "1519.8px",
         "height": "749.334px"
       },
-      "project.stills.image.17": {
+      "project.stills.image.12": {
         "width": "544.833px",
         "height": ""
       },
@@ -833,7 +824,7 @@ window.SITE_STATE = {
         "width": "466.003px",
         "height": ""
       },
-      "project.stills.zoom.17": {
+      "project.stills.zoom.12": {
         "width": "913.477px",
         "height": "916.76px"
       },
@@ -845,11 +836,11 @@ window.SITE_STATE = {
         "width": "1519.8px",
         "height": "902.753px"
       },
-      "project.stills.image.16": {
+      "project.stills.image.11": {
         "width": "386.159px",
         "height": ""
       },
-      "project.stills.zoom.19": {
+      "project.stills.zoom.14": {
         "width": "917.152px",
         "height": "916.76px"
       },
@@ -857,11 +848,11 @@ window.SITE_STATE = {
         "width": "917.152px",
         "height": "916.76px"
       },
-      "project.stills.image.24": {
+      "project.stills.image.18": {
         "width": "562.123px",
         "height": ""
       },
-      "project.stills.zoom.24": {
+      "project.stills.zoom.18": {
         "width": "777.609px",
         "height": "916.76px"
       },
@@ -873,23 +864,15 @@ window.SITE_STATE = {
         "width": "1519.8px",
         "height": "948.695px"
       },
-      "project.stills.image.22": {
+      "project.stills.image.17": {
         "width": "373.6px",
         "height": ""
-      },
-      "project.stills.image.14": {
-        "width": "453.458px",
-        "height": ""
-      },
-      "project.stills.zoom.14": {
-        "width": "1519.8px",
-        "height": "737.543px"
       },
       "zoom:images/stills/frederique constant wristwatch.jpg": {
         "width": "1519.8px",
         "height": "737.543px"
       },
-      "project.stills.zoom.13": {
+      "project.stills.zoom.9": {
         "width": "1519.8px",
         "height": "735.559px"
       },
@@ -897,21 +880,17 @@ window.SITE_STATE = {
         "width": "1519.8px",
         "height": "735.559px"
       },
-      "project.stills.image.25": {
+      "project.stills.image.19": {
         "width": "475.495px",
         "height": ""
       },
-      "project.stills.zoom.25": {
+      "project.stills.zoom.19": {
         "width": "1519.8px",
         "height": "783.309px"
       },
       "zoom:images/stills/shirt and kimono.jpg": {
         "width": "1519.8px",
         "height": "783.309px"
-      },
-      "project.stills.image.23": {
-        "width": "512.411px",
-        "height": ""
       },
       "project.counterpart.image.0": {
         "width": "477.614px",
@@ -1061,27 +1040,27 @@ window.SITE_STATE = {
         "width": "196.961px",
         "height": ""
       },
-      "project.stills.image.13": {
+      "project.stills.image.9": {
         "width": "416.414px",
         "height": ""
       },
-      "project.stills.image.10": {
+      "project.stills.image.7": {
         "width": "462.221px",
         "height": ""
       },
-      "project.stills.image.8": {
+      "project.stills.image.5": {
         "width": "395.616px",
         "height": ""
       },
-      "project.stills.image.7": {
+      "project.stills.image.4": {
         "width": "367.115px",
         "height": ""
       },
-      "project.stills.image.6": {
+      "project.stills.image.3": {
         "width": "404.55px",
         "height": ""
       },
-      "project.stills.image.2": {
+      "project.stills.image.20": {
         "width": "384.793px",
         "height": ""
       },
@@ -1135,6 +1114,26 @@ window.SITE_STATE = {
       },
       "project.maniac.image.4": {
         "width": "471.353px",
+        "height": ""
+      },
+      "project.stills.image.1": {
+        "width": "364.23px",
+        "height": ""
+      },
+      "project.stills.image.2": {
+        "width": "329.08px",
+        "height": ""
+      },
+      "project.stills.image.13": {
+        "width": "363.63px",
+        "height": ""
+      },
+      "project.stills.image.10": {
+        "width": "466.72px",
+        "height": ""
+      },
+      "project.stills.image.16": {
+        "width": "503px",
         "height": ""
       }
     },
@@ -1271,39 +1270,31 @@ window.SITE_STATE = {
         "width": "263.142px",
         "height": ""
       },
-      "project.stills.image.1": {
+      "project.stills.image.0": {
         "width": "274.652px",
         "height": ""
       },
-      "project.stills.image.2": {
+      "project.stills.image.20": {
         "width": "239.873px",
         "height": ""
       },
-      "project.stills.image.4": {
-        "width": "286.312px",
-        "height": ""
-      },
-      "project.stills.image.17": {
+      "project.stills.image.12": {
         "width": "301.823px",
         "height": ""
       },
-      "project.stills.image.16": {
+      "project.stills.image.11": {
         "width": "276.11px",
         "height": ""
       },
       "project.stills.image.14": {
-        "width": "278.971px",
-        "height": ""
-      },
-      "project.stills.image.19": {
         "width": "273.209px",
         "height": ""
       },
-      "project.stills.image.20": {
+      "project.stills.image.15": {
         "width": "288.499px",
         "height": ""
       },
-      "project.stills.image.21": {
+      "project.stills.image.16": {
         "width": "293.97px",
         "height": ""
       },
@@ -1421,6 +1412,58 @@ window.SITE_STATE = {
       },
       "project.counterpart.image.17": {
         "width": "266.135px",
+        "height": ""
+      },
+      "project.stills.image.1": {
+        "width": "212.509px",
+        "height": ""
+      },
+      "project.stills.image.2": {
+        "width": "192px",
+        "height": ""
+      },
+      "project.stills.image.3": {
+        "width": "246.982px",
+        "height": ""
+      },
+      "project.stills.image.4": {
+        "width": "220.218px",
+        "height": ""
+      },
+      "project.stills.image.5": {
+        "width": "221.673px",
+        "height": ""
+      },
+      "project.stills.image.6": {
+        "width": "220.655px",
+        "height": ""
+      },
+      "project.stills.image.7": {
+        "width": "260.655px",
+        "height": ""
+      },
+      "project.stills.image.19": {
+        "width": "274.968px",
+        "height": ""
+      },
+      "project.stills.image.8": {
+        "width": "171.977px",
+        "height": ""
+      },
+      "project.stills.image.9": {
+        "width": "271.866px",
+        "height": ""
+      },
+      "project.stills.image.17": {
+        "width": "231.776px",
+        "height": ""
+      },
+      "project.stills.image.13": {
+        "width": "212.158px",
+        "height": ""
+      },
+      "project.stills.image.10": {
+        "width": "272.304px",
         "height": ""
       }
     },

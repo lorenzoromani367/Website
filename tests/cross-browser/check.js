@@ -1729,7 +1729,7 @@ async function checkPageSnap(context, base) {
       console.log(`  [riduci movimento] ${context.__engine} telefono: ${reduced.detail}: ${reduced.ok ? 'ok' : 'PROBLEMI'}`);
     }
     // La foto cambia mentre la pagina scivola (la galleria avanza da sola, un tasto): il fondo non è un numero fisso, si ricalcola a ogni fotogramma, e la pagina arriva al fondo di adesso (col dito
-    // ancora giù: il resto lo fa followPhoneBottom, ma non col dito giù). Si misura subito dopo la fine dello scivolamento. Va per ultima: il cambio di foto lascia 6 s di scorrimento in corso
+    // ancora giù: il resto lo fa followPhoneBottom, ma non col dito giù). Si misura alla fine dello scivolamento (a ogni fotogramma: vedi sotto). Va per ultima: il cambio di foto lascia 6 s di scorrimento in corso
     // (il browser, con la pagina occupata, può non aspettare il sito per cominciare a scorrere: uno scatto di 54 px a metà prova fece rosso il gesto col dito vero che seguiva).
     const photoChange = await page.evaluate(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1749,10 +1749,24 @@ async function checkPageSnap(context, base) {
       for (let i = 1; i <= 3; i++) { body.dispatchEvent(mk('touchmove', fingers(1, 200, 600 - 12 * i), true)); await sleep(16); }
       await sleep(180);
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); // (la foto cambia a metà strada)
-      const lg = window.__lastGlide; await sleep(Math.max(0, (lg ? lg.at + lg.ms : Date.now()) + 140 - Date.now()));
-      const yAfter = window.scrollY; const bAfter = bottomNow(); const maxAfter = max();
+      const lg = window.__lastGlide;
+      const endAt = lg ? lg.at + lg.ms : Date.now();
+      // Si guarda a ogni fotogramma, da 50 ms prima della fine dello scivolamento a 140 ms dopo, e conta il fotogramma in cui la pagina è più vicina al fondo di quel momento (l'ultimo passo del
+      // sito e il campione possono cadere nello stesso fotogramma, in un ordine o nell'altro). Dopo la fine, col dito giù la pagina non insegue più il fondo (lo fa a dito alzato) e, mentre l'altezza
+      // della foto cambia, il fondo continua a spostarsi (1 px ogni 30-40 ms): misurando solo 140 ms dopo la fine (com'era prima del 20 dicembre) il rosso o il verde dipendevano da quanto cambiava la foto vicina
+      // (20 dicembre, Chromium: 0 px con l'ordine di Stills di prima, 4 px sul sito pubblicato e 6 px con la prima foto di adesso; negli ultimi due casi, misurati a ogni fotogramma, la pagina era al fondo esatto, 0,0 px, all'ultimo fotogramma).
+      const frames = [];
+      await new Promise((resolve) => {
+        const guard = setTimeout(resolve, Math.max(0, endAt + 140 - Date.now()) + 600); // (se i fotogrammi non arrivano la prova non resta appesa)
+        const tick = () => { const now = Date.now(); frames.push([now, window.scrollY, bottomNow()]); if (now >= endAt + 140) { clearTimeout(guard); resolve(); } else requestAnimationFrame(tick); };
+        requestAnimationFrame(tick);
+      });
+      if (!frames.length) frames.push([Date.now(), window.scrollY, bottomNow()]);
+      const around = frames.filter((f) => f[0] >= endAt - 50);
+      const atEnd = (around.length ? around : frames).reduce((a, f) => (Math.abs(f[1] - f[2]) < Math.abs(a[1] - a[2]) ? f : a));
+      const last = frames[frames.length - 1]; const maxAfter = max();
       body.dispatchEvent(mk('touchend', [], false)); await sleep(300);
-      return { ok: Math.abs(yAfter - bAfter) <= 4, detail: `pagina ${yAfter.toFixed(0)}, fondo ${bAfter.toFixed(0)} (la foto vicina è ${dH.toFixed(0)} px diversa; il fondo era ${maxBefore.toFixed(0)}, ora ${maxAfter.toFixed(0)})` };
+      return { ok: Math.abs(atEnd[1] - atEnd[2]) <= 4, detail: `pagina ${atEnd[1].toFixed(0)}, fondo ${atEnd[2].toFixed(0)} (${atEnd[0] - endAt} ms dalla fine dello scivolamento; 140 ms dopo: pagina ${last[1].toFixed(0)}, fondo ${last[2].toFixed(0)}) (la foto vicina è ${dH.toFixed(0)} px diversa; il fondo era ${maxBefore.toFixed(0)}, ora ${maxAfter.toFixed(0)})` };
     });
     if (!photoChange.skipped) {
       if (!photoChange.ok) problems.push(`su telefono, pagina bloccata: mentre la pagina scivola la foto cambia: non arriva al fondo di adesso (${photoChange.detail})`);
@@ -2408,10 +2422,24 @@ async function checkCommercialGallery(context, base) {
     }
     // 2. con tre foto finte nella cartella
     {
-      const donor = 'images/stills/stills-1.jpg'; // una foto vera del sito, servita al posto delle foto finte
-      const fake = [1, 2, 3].map((n) => `images/commercial/prova-${n}.jpg`);
-      const bytes = Buffer.from(await (await fetch(`${base}/${donor}`)).arrayBuffer());
       const dataJs = await (await fetch(`${base}/js/images-data.js`)).text();
+      // Una foto vera del sito, servita al posto delle foto finte. La si sceglie dall'elenco delle foto (images-data.js) e non con un nome scritto qui:
+      // il proprietario sposta e rinomina le foto tra le cartelle, e un nome fisso prima o poi non esiste più (20 dicembre: «stills-1.jpg» era finita in
+      // images/commercial/, la prova prendeva un 404 e le tre foto finte non comparivano). Una foto fuori da commercial, JPEG, con la misura nota, né
+      // minuscola né enorme (la più piccola tra quelle di almeno 500 × 500 px: viene servita tre volte).
+      const listed = (() => { const box = { window: {} }; require('vm').runInNewContext(dataJs, box); return box.window; })();
+      const sizes = listed.IMAGE_SIZES || {};
+      const candidates = (listed.DYNAMIC_IMAGES || [])
+        .filter((f) => /^images\/.+\.jpe?g$/i.test(f) && !/^images\/commercial\//i.test(f) && Array.isArray(sizes[f]) && sizes[f][0] > 0 && sizes[f][1] > 0)
+        .map((f) => ({ f, area: sizes[f][0] * sizes[f][1] }))
+        .sort((a, b) => a.area - b.area || (a.f < b.f ? -1 : 1));
+      const chosen = candidates.find((c) => c.area >= 250000) || candidates[candidates.length - 1];
+      if (!chosen) throw new Error('nessuna foto fuori da images/commercial/ da usare al posto delle foto finte');
+      const donor = chosen.f;
+      const fake = [1, 2, 3].map((n) => `images/commercial/prova-${n}.jpg`);
+      const donorResponse = await fetch(`${base}/${donor}`);
+      if (!donorResponse.ok) throw new Error(`la foto scelta per la prova (${donor}) non si scarica: risposta ${donorResponse.status}`);
+      const bytes = Buffer.from(await donorResponse.arrayBuffer());
       const patched = `${dataJs}\nwindow.DYNAMIC_IMAGES = window.DYNAMIC_IMAGES.concat(${JSON.stringify(fake)});\n(function () { var s = window.IMAGE_SIZES && window.IMAGE_SIZES[${JSON.stringify(donor)}]; if (s) { ${fake.map((f) => `window.IMAGE_SIZES[${JSON.stringify(f)}] = s;`).join(' ')} } })();\n`;
       const page = await context.newPage(); const errors = []; watch(page, errors);
       await page.route(/\/js\/images-data\.js(\?.*)?$/, (route) => route.fulfill({ status: 200, contentType: 'application/javascript', headers: { 'cache-control': 'no-store' }, body: patched }));
