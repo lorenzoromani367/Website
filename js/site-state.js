@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 743,
-  "updatedAt": "2026-12-21T14:21:45.972Z",
+  "version": 843,
+  "updatedAt": "2026-12-21T15:50:30.482Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -1149,27 +1149,27 @@ window.SITE_STATE = {
         "width": "503px",
         "height": ""
       },
-      "project.commercial.image.5": {
+      "project.commercial.image.4": {
         "width": "490.497px",
         "height": ""
       },
-      "project.commercial.image.6": {
+      "project.commercial.image.5": {
         "width": "378.453px",
         "height": ""
       },
-      "project.commercial.image.1": {
+      "project.commercial.image.0": {
         "width": "477.367px",
         "height": ""
       },
-      "project.commercial.image.3": {
+      "project.commercial.image.2": {
         "width": "423.383px",
         "height": ""
       },
-      "project.commercial.image.4": {
+      "project.commercial.image.3": {
         "width": "508.922px",
         "height": ""
       },
-      "project.commercial.zoom.4": {
+      "project.commercial.zoom.3": {
         "width": "888.84px",
         "height": "916.76px"
       },
@@ -1177,7 +1177,7 @@ window.SITE_STATE = {
         "width": "888.84px",
         "height": "916.76px"
       },
-      "project.commercial.zoom.3": {
+      "project.commercial.zoom.2": {
         "width": "1519.8px",
         "height": "803.608px"
       },
@@ -1185,7 +1185,7 @@ window.SITE_STATE = {
         "width": "1519.8px",
         "height": "803.608px"
       },
-      "project.commercial.zoom.1": {
+      "project.commercial.zoom.0": {
         "width": "861.738px",
         "height": "916.76px"
       },
@@ -1193,7 +1193,7 @@ window.SITE_STATE = {
         "width": "861.738px",
         "height": "916.76px"
       },
-      "project.commercial.zoom.6": {
+      "project.commercial.zoom.5": {
         "width": "1519.8px",
         "height": "799.047px"
       },
@@ -1201,7 +1201,7 @@ window.SITE_STATE = {
         "width": "1519.8px",
         "height": "799.047px"
       },
-      "project.commercial.zoom.5": {
+      "project.commercial.zoom.4": {
         "width": "923.203px",
         "height": "916.76px"
       },
@@ -1253,10 +1253,6 @@ window.SITE_STATE = {
       },
       "project.michelin.image.0": {
         "width": "217.429px",
-        "height": ""
-      },
-      "project.michelin.image.4": {
-        "width": "228.586px",
         "height": ""
       },
       "project.michelin.image.3": {
