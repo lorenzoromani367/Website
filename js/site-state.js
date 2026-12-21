@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 742,
-  "updatedAt": "2026-12-21T14:21:02.717Z",
+  "version": 743,
+  "updatedAt": "2026-12-21T14:21:45.972Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -402,13 +402,14 @@ window.SITE_STATE = {
         "w:word-mxr8f0uj8u0"
       ],
       "project.commercial.imageOrder": [
+        4,
         5,
         6,
         2,
         1,
         3,
-        4,
-        0
+        0,
+        7
       ]
     },
     "site-position-overrides-v1:d": {

@@ -132,5 +132,7 @@ window.IMAGE_ORDER = [
   "images/commercial/ionia pocelain set.jpg",
   "images/commercial/j. kronester bavaria tea set.jpg",
   "images/commercial/almyra.jpg",
-  "images/commercial/delta, athens.jpg"
+  "images/commercial/delta, athens.jpg",
+  "images/commercial/panama bold by paola navone for baxter.JPG",
+  "images/commercial/interior design by k-studio for manna.JPG"
 ];
