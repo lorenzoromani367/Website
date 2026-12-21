@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 750,
-  "updatedAt": "2026-12-21T14:37:57.440Z",
+  "version": 850,
+  "updatedAt": "2026-12-21T19:54:29.780Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -164,7 +164,7 @@ window.SITE_STATE = {
             "uid": "uid_1791600000003_4003",
             "linkedImageSrc": "images/core archive/michelin-5.jpg",
             "linkedImageLinkTo": "archive",
-            "linkedImageProject": "michelin"
+            "linkedImageProject": "commercial"
           },
           {
             "type": "break",
