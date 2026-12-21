@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 843,
-  "updatedAt": "2026-12-21T15:50:30.482Z",
+  "version": 750,
+  "updatedAt": "2026-12-21T14:37:57.440Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -403,13 +403,15 @@ window.SITE_STATE = {
       ],
       "project.commercial.imageOrder": [
         4,
-        5,
-        6,
-        2,
+        9,
+        7,
         1,
+        5,
+        2,
+        6,
         3,
         0,
-        7
+        8
       ]
     },
     "site-position-overrides-v1:d": {
@@ -1149,27 +1151,27 @@ window.SITE_STATE = {
         "width": "503px",
         "height": ""
       },
-      "project.commercial.image.4": {
-        "width": "490.497px",
+      "project.commercial.image.5": {
+        "width": "375.115px",
         "height": ""
       },
-      "project.commercial.image.5": {
+      "project.commercial.image.6": {
         "width": "378.453px",
         "height": ""
       },
-      "project.commercial.image.0": {
-        "width": "477.367px",
-        "height": ""
-      },
-      "project.commercial.image.2": {
-        "width": "423.383px",
+      "project.commercial.image.1": {
+        "width": "342.946px",
         "height": ""
       },
       "project.commercial.image.3": {
-        "width": "508.922px",
+        "width": "423.383px",
         "height": ""
       },
-      "project.commercial.zoom.3": {
+      "project.commercial.image.4": {
+        "width": "486.077px",
+        "height": ""
+      },
+      "project.commercial.zoom.4": {
         "width": "888.84px",
         "height": "916.76px"
       },
@@ -1177,7 +1179,7 @@ window.SITE_STATE = {
         "width": "888.84px",
         "height": "916.76px"
       },
-      "project.commercial.zoom.2": {
+      "project.commercial.zoom.3": {
         "width": "1519.8px",
         "height": "803.608px"
       },
@@ -1185,7 +1187,7 @@ window.SITE_STATE = {
         "width": "1519.8px",
         "height": "803.608px"
       },
-      "project.commercial.zoom.0": {
+      "project.commercial.zoom.1": {
         "width": "861.738px",
         "height": "916.76px"
       },
@@ -1193,7 +1195,7 @@ window.SITE_STATE = {
         "width": "861.738px",
         "height": "916.76px"
       },
-      "project.commercial.zoom.5": {
+      "project.commercial.zoom.6": {
         "width": "1519.8px",
         "height": "799.047px"
       },
@@ -1201,13 +1203,21 @@ window.SITE_STATE = {
         "width": "1519.8px",
         "height": "799.047px"
       },
-      "project.commercial.zoom.4": {
+      "project.commercial.zoom.5": {
         "width": "923.203px",
         "height": "916.76px"
       },
       "zoom:images/commercial/ionia pocelain set.jpg": {
         "width": "923.203px",
         "height": "916.76px"
+      },
+      "project.commercial.image.2": {
+        "width": "452.992px",
+        "height": ""
+      },
+      "project.commercial.image.9": {
+        "width": "545.889px",
+        "height": ""
       }
     },
     "site-size-overrides-v1:m": {
@@ -1253,6 +1263,10 @@ window.SITE_STATE = {
       },
       "project.michelin.image.0": {
         "width": "217.429px",
+        "height": ""
+      },
+      "project.michelin.image.4": {
+        "width": "228.586px",
         "height": ""
       },
       "project.michelin.image.3": {
