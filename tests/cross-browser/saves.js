@@ -1,6 +1,6 @@
 'use strict';
 /* ==========================================================================
-   PROVA DEI SALVATAGGI (modalità modifica, ridimensionamenti da telefono)
+   PROVA DEI SALVATAGGI (modalità modifica, ridimensionamenti da telefono, ordine delle foto)
    Apre il sito come lo apre chi lo modifica — l'editor su localhost con il server vero (server.js) — ma su una COPIA della cartella
    in una cartella temporanea: il vero js/site-state.js non si tocca mai. Con l'anteprima mobile (la finestra da telefono dentro
    l'editor) o con uno schermo stretto ridimensiona una foto trascinando la maniglia e controlla che la misura:
@@ -12,6 +12,10 @@
      - gesto annullato dal browser a metà (touchcancel → pointercancel): prima non si salvava niente;
      - memoria del browser piena (setItem che fallisce): prima non si salvava niente e nessuno lo diceva;
      - indirizzo di rete con «?edit» (il telefono vero): da lì NON si può scrivere su disco, e il sito deve dirlo (avviso a schermo).
+   Poi due prove sull'ORDINE delle foto (richiesta del 21 dicembre: se lo si cambia sul computer, cambia anche sul telefono):
+     - si riordina una galleria dalla griglia «Index» sul computer e si controlla che l'ordine arrivi su disco e sia lo stesso su un
+       telefono (secondo browser, anteprima mobile, chi visita) e che non esistano chiavi d'ordine separate per computer e telefono;
+     - ogni galleria del sito mostra le foto nello stesso ordine su computer e su telefono (come le vede chi visita).
    Solo Chromium (servono il tocco e la memoria piena simulati). Esce con 1 se una prova non riesce.
    Uso:  node saves.js [--src=<cartella del sito, di serie quella del repository>] [--out=report]
    ========================================================================== */
@@ -124,6 +128,21 @@ async function dragWithTouch(ctx, page, dx, end) {
 }
 const phoneContext = (browser, extra = {}) => browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, ...extra });
 
+/* ------------------------------ l'ordine delle foto (stesso su computer e telefono) ------------------------------ */
+// Nome del file di ogni foto in galleria, nell'ordine in cui compaiono (si riconoscono dal nome, non dalla posizione)
+const namesOf = (where) => where.evaluate(() => [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')]
+  .filter((f) => f.style.display !== 'none')
+  .map((f) => { const i = f.querySelector('img'); return decodeURIComponent((i.currentSrc || i.src).replace(/\?.*$/, '').split('/').pop()); }));
+// finché una foto non è arrivata, nell'<img> c'è un pixel segnaposto e il nome del file non c'è ancora
+const waitReady = (where) => where.waitForFunction(() => {
+  const figs = [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')].filter((f) => f.style.display !== 'none');
+  return figs.length > 0 && figs.every((f) => f.querySelector('img').dataset.ready === '1');
+}, null, { timeout: 30000 }).catch(() => {});
+const slugsOf = (text) => [...new Set([...text.matchAll(/\bslug:\s*"([^"]+)"/g)].map((m) => m[1]))];
+const orderOnDisk = (dir, slug = 'boudaries') => ((readDisk(dir).data['site-order-overrides-v1'] || {})[`project.${slug}.imageOrder`]) || null;
+const sameList = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
+const shortList = (list) => (list.length > 6 ? `${list.slice(0, 6).join(', ')}…` : list.join(', '));
+
 /* ------------------------------ le prove ------------------------------ */
 // ogni prova restituisce { ok, text }
 const TESTS = [
@@ -221,6 +240,68 @@ const TESTS = [
     const warned = /NON vanno su disco/.test(said.alarm) && /NON salvato su disco/.test(said.badge);
     return { ok: before === after && warned, text: `foto ${r.before.toFixed(1)} → ${r.after.toFixed(1)} px, su disco prima ${before} dopo ${after} (deve restare uguale); avvisi: allarme ${said.alarm ? 'sì' : 'NO'}, riquadro rosso ${said.badge ? 'sì' : 'NO'}` };
   }],
+  // Richiesta del proprietario (21 dicembre): quando si cambia l'ordine delle foto di una galleria sul computer, cambia anche sul telefono.
+  // L'ordine è UNO SOLO (chiave "site-order-overrides-v1", senza il suffisso :d/:m di misure e posizioni): qui si prova che resti così.
+  ['ordine delle foto cambiato sul computer: uguale su telefono, anteprima mobile e per chi visita', async ({ browser, base, dir }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } }); const page = await ctx.newPage();
+    await page.goto(`${base}/${ROUTE}`, { waitUntil: 'load', timeout: 45000 });
+    await page.waitForSelector('.photo-track > figure.photo', { timeout: 25000 });
+    await waitReady(page); await sleep(1200);
+    const before = await namesOf(page);
+    await enterEdit(page);
+    await page.click('.grid-btn'); // «Index»: la griglia con tutte le foto, che si riordina trascinando
+    await page.waitForSelector('.gallery-index-overlay.is-active', { timeout: 5000 }); await sleep(600);
+    const items = page.locator('.gallery-index-item');
+    await items.nth(0).dragTo(items.nth(3)); // la prima foto passa dopo la quarta
+    const grid = await page.evaluate(() => [...document.querySelectorAll('.gallery-index-item')].map((i) => Number(i.getAttribute('data-index'))));
+    await page.click('.gallery-index-close'); // «Salva»
+    await page.waitForFunction(() => !document.querySelector('.gallery-index-overlay'), null, { timeout: 8000 });
+    await waitReady(page); await sleep(800);
+    const after = await namesOf(page);
+    const expected = before.slice(); expected.splice(3, 0, expected.splice(0, 1)[0]);
+    const onDisk = await until(() => { const o = orderOnDisk(dir); return sameList(o, grid) ? o : null; });
+    const suffixed = Object.keys(readDisk(dir).data).filter((k) => /^site-order-overrides-v1./.test(k))
+      .concat(await page.evaluate(() => Object.keys(localStorage).filter((k) => /^site-order-overrides-v1./.test(k))));
+    // 1) un browser nuovo da telefono (come un secondo browser aperto sull'editor)
+    const pctx = await phoneContext(browser); const p1 = await pctx.newPage();
+    await p1.goto(`${base}/${ROUTE}`, { waitUntil: 'load', timeout: 45000 });
+    await p1.waitForSelector('.photo-track > figure.photo', { timeout: 25000 }); await waitReady(p1); await sleep(800);
+    const phoneEditor = await namesOf(p1);
+    // 2) chi visita il sito (telefono, senza modalità modifica): legge soltanto il file su disco, come sul sito pubblicato
+    const p2 = await pctx.newPage();
+    await p2.goto(`${base}/?visitor${ROUTE}`, { waitUntil: 'load', timeout: 45000 });
+    await p2.waitForSelector('.photo-track > figure.photo', { timeout: 25000 }); await waitReady(p2); await sleep(800);
+    const phoneVisitor = await namesOf(p2);
+    // 3) l'anteprima mobile dentro la pagina del computer
+    const preview = await openPreview(page, base); await waitReady(preview);
+    const inPreview = await namesOf(preview);
+    await pctx.close(); await ctx.close();
+    const moved = sameList(after, expected);
+    const checks = [['computer', sameList(after, expected)], ['telefono (secondo browser)', sameList(phoneEditor, after)], ['telefono (visitatore)', sameList(phoneVisitor, after)], ['anteprima mobile', sameList(inPreview, after)]];
+    const ok = before.length >= 4 && moved && !!onDisk && suffixed.length === 0 && checks.every(([, good]) => good);
+    return { ok, text: `${before.length} foto, la prima spostata dopo la quarta (${shortList(before)} → ${shortList(after)}); su disco ${onDisk ? 'arrivato' : 'NON arrivato'}; ${checks.map(([n, good]) => `${n} ${good ? 'uguale' : 'DIVERSO'}`).join(', ')}; chiavi d'ordine a parte per computer/telefono: ${suffixed.length ? suffixed.join(', ') : 'nessuna'}${!moved ? ' — il trascinamento non ha cambiato la griglia come previsto' : ''}` };
+  }],
+  ['ogni galleria: lo stesso ordine di foto su computer e su telefono (come lo vede chi visita)', async ({ browser, base, dir }) => {
+    const slugs = slugsOf(fs.readFileSync(path.join(dir, 'js', 'content.js'), 'utf8'));
+    const dctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const pctx = await phoneContext(browser);
+    const bad = []; let photos = 0;
+    for (const slug of slugs) {
+      const got = {};
+      for (const [label, ctx] of [['computer', dctx], ['telefono', pctx]]) {
+        const pg = await ctx.newPage();
+        await pg.goto(`${base}/?visitor#/project/${slug}`, { waitUntil: 'load', timeout: 45000 });
+        await pg.waitForSelector('.photo-track > figure.photo', { timeout: 25000 }).catch(() => {});
+        await waitReady(pg);
+        got[label] = await namesOf(pg);
+        await pg.close();
+      }
+      photos += got.computer.length;
+      if (!got.computer.length || !sameList(got.computer, got.telefono)) bad.push(`${slug} (computer ${got.computer.length} foto, telefono ${got.telefono.length})`);
+    }
+    await dctx.close(); await pctx.close();
+    return { ok: slugs.length >= 10 && bad.length === 0, text: `${slugs.length} gallerie, ${photos} foto: ${bad.length ? `ordine DIVERSO o galleria vuota in ${bad.join('; ')}` : 'stesso ordine, foto per foto, su computer e telefono'}` };
+  }],
 ];
 
 /* ------------------------------ principale ------------------------------ */
@@ -253,7 +334,7 @@ const TESTS = [
     if (server) server.child.kill();
     fs.rmSync(dir, { recursive: true, force: true });
   }
-  const md = ['# Prova dei salvataggi (ridimensionamenti da telefono)', '', `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · durata ${Math.round((Date.now() - started) / 1000)} s`, '',
+  const md = ['# Prova dei salvataggi (ridimensionamenti da telefono, ordine delle foto)', '', `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC · durata ${Math.round((Date.now() - started) / 1000)} s`, '',
     problems.length ? `## ❌ ${problems.length} prove non riuscite` : '## ✅ Tutte le prove riuscite', '', ...lines.map((l) => `- ${l}`), ''].join('\n');
   fs.writeFileSync(path.join(OUT, 'salvataggi.md'), md);
   console.log(md);
