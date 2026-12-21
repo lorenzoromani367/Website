@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 721,
-  "updatedAt": "2026-12-20T17:56:01.470Z",
+  "version": 742,
+  "updatedAt": "2026-12-21T14:21:02.717Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -252,7 +252,9 @@ window.SITE_STATE = {
       "project.sospension.captionText.@sospension/recognition-3.jpg": "hole",
       "project.sospension.captionText.@sospension/recognition-1.jpg": "untitled (object)",
       "project.sospension.captionText.@sospension/recognition-9.jpg": "sardinia",
-      "project.sospension.captionText.@sospension/recognition-8.jpg": "red"
+      "project.sospension.captionText.@sospension/recognition-8.jpg": "red",
+      "project.commercial.captionText.@commercial/dries van noten tie.jpg": "dries van noten tie",
+      "project.commercial.captionText.@commercial/img20260609_17030451-positive-2 copia.jpg": "almyra"
     },
     "site-caption-rebuild-v1": 1,
     "site-extra-text-v1": {
@@ -291,7 +293,8 @@ window.SITE_STATE = {
     "site-home-hidden-v1": [
       "p:bar",
       "p:whitening",
-      "p:mediality"
+      "p:mediality",
+      "p:michelin"
     ],
     "site-layout-scope-migration-v1": 1,
     "site-order-overrides-v1": {
@@ -397,6 +400,15 @@ window.SITE_STATE = {
         "p:maniac",
         "p:sofa",
         "w:word-mxr8f0uj8u0"
+      ],
+      "project.commercial.imageOrder": [
+        5,
+        6,
+        2,
+        1,
+        3,
+        4,
+        0
       ]
     },
     "site-position-overrides-v1:d": {
@@ -1135,6 +1147,66 @@ window.SITE_STATE = {
       "project.stills.image.16": {
         "width": "503px",
         "height": ""
+      },
+      "project.commercial.image.5": {
+        "width": "490.497px",
+        "height": ""
+      },
+      "project.commercial.image.6": {
+        "width": "378.453px",
+        "height": ""
+      },
+      "project.commercial.image.1": {
+        "width": "477.367px",
+        "height": ""
+      },
+      "project.commercial.image.3": {
+        "width": "423.383px",
+        "height": ""
+      },
+      "project.commercial.image.4": {
+        "width": "508.922px",
+        "height": ""
+      },
+      "project.commercial.zoom.4": {
+        "width": "888.84px",
+        "height": "916.76px"
+      },
+      "zoom:images/commercial/sophienwald wine glasses.jpg": {
+        "width": "888.84px",
+        "height": "916.76px"
+      },
+      "project.commercial.zoom.3": {
+        "width": "1519.8px",
+        "height": "803.608px"
+      },
+      "zoom:images/commercial/frederique constant wristwatch.jpg": {
+        "width": "1519.8px",
+        "height": "803.608px"
+      },
+      "project.commercial.zoom.1": {
+        "width": "861.738px",
+        "height": "916.76px"
+      },
+      "zoom:images/commercial/giamp.jpg": {
+        "width": "861.738px",
+        "height": "916.76px"
+      },
+      "project.commercial.zoom.6": {
+        "width": "1519.8px",
+        "height": "799.047px"
+      },
+      "zoom:images/commercial/j. kronester bavaria tea set.jpg": {
+        "width": "1519.8px",
+        "height": "799.047px"
+      },
+      "project.commercial.zoom.5": {
+        "width": "923.203px",
+        "height": "916.76px"
+      },
+      "zoom:images/commercial/ionia pocelain set.jpg": {
+        "width": "923.203px",
+        "height": "916.76px"
       }
     },
     "site-size-overrides-v1:m": {
