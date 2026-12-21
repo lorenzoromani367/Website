@@ -15,6 +15,10 @@
 //   --base    il commit con cui i numeri salvati erano allineati (di solito: l'ultimo prima dello spostamento delle foto).
 //             Se manca si prende l'ultimo commit che ha cambiato js/site-state.js, e lo si scrive: controllalo.
 //   --target  com'è adesso: WORKTREE (i file così come sono su disco, predefinito) oppure un commit.
+//   --keep-order  non rinumerare l'ORDINE salvato (project.<progetto>.imageOrder), solo misure, ingrandimenti, didascalie. Serve quando
+//             l'ordine è già stato dato con i numeri di ADESSO, cioè il proprietario ha riordinato le foto DOPO averle spostate o
+//             rinominate (21 dicembre, Commercial: l'ordine salvato nominava già il posto n. 7, che nella base non esisteva).
+//             Senza l'opzione l'ordine verrebbe «corretto» una seconda volta e sbagliato: il rapporto lo segnala con ATTENZIONE.
 //   senza --apply: solo il rapporto, non scrive niente. Con --apply: riscrive js/site-state.js (stesso formato del server locale)
 //   e porta "version" avanti di --bump (100: un salto grande apposta, vedi README «Foto spostate da Stills a Commercial»).
 //   Dopo --apply i numeri salvati sono allineati all'elenco di --target: la volta dopo la base è il commit che contiene questa correzione.
@@ -34,6 +38,7 @@ const REPO = path.resolve(String(opt("repo", path.join(__dirname, ".."))));
 let BASE = opt("base", null);
 const TARGET = opt("target", "WORKTREE");
 const APPLY = !!opt("apply", false);
+const KEEP_ORDER = !!opt("keep-order", false);
 const BUMP = Number(opt("bump", 100));
 const WORK = path.resolve(String(opt("work", path.join(os.tmpdir(), "realign-state-work"))));
 if (!BASE || BASE === true) {
@@ -240,7 +245,14 @@ function fixWords(pages, hA, hB, projects) {
       const before = JSON.stringify(v);
       const next = remapStore(v, slug, map, stats);
       const orderKey = `project.${slug}.imageOrder`;
-      if (Array.isArray(next[orderKey])) { const o = next[orderKey]; next[orderKey] = remapOrder(o, map, stats); stats.orderBefore = o.length; stats.orderAfter = next[orderKey].length; }
+      if (Array.isArray(next[orderKey]) && KEEP_ORDER) { stats.orderKept = next[orderKey].length; }
+      else if (Array.isArray(next[orderKey])) {
+        const o = next[orderKey];
+        // un posto che nella base non esisteva può venire solo da un ordine dato DOPO lo spostamento (già nei numeri di adesso)
+        const tooHigh = o.filter((v) => typeof v === "number" && v >= pa.images.length);
+        if (tooHigh.length) stats.orderWarning = `l'ordine salvato nomina il posto ${tooHigh.join(", ")}, che nella base non esisteva (la base aveva ${pa.images.length} foto): di solito vuol dire che è già nei numeri di adesso; se è così rilancia con --keep-order, altrimenti l'ordine verrebbe sbagliato`;
+        next[orderKey] = remapOrder(o, map, stats); stats.orderBefore = o.length; stats.orderAfter = next[orderKey].length;
+      }
       if (JSON.stringify(next) !== before) { data[k] = next; }
     }
     console.log(`   voci rinumerate: ${stats.renamed.length}, già giuste: ${stats.same.length}, tolte perché la foto è uscita: ${stats.dropped.length}, tolte perché orfane: ${stats.orphans.length}`);
@@ -249,6 +261,8 @@ function fixWords(pages, hA, hB, projects) {
     stats.orphans.forEach((x) => console.log("      ? orfana: " + x));
     if (stats.unknown.length) console.log("   ATTENZIONE, forme di voce che non so rinumerare: " + stats.unknown.join(", "));
     if (stats.orderBefore != null) console.log(`   ordine salvato: ${stats.orderBefore} posti → ${stats.orderAfter}`);
+    if (stats.orderKept != null) console.log(`   ordine salvato: ${stats.orderKept} posti, lasciato com'è (--keep-order)`);
+    if (stats.orderWarning) console.log(`   ATTENZIONE: ${stats.orderWarning}`);
     report.push({ slug, stats });
   }
 
