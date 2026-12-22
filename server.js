@@ -1,8 +1,9 @@
 // Server locale del sito: serve i file e salva su disco le modifiche fatte in "modalità modifica".
 // Si avvia con Start_Website.command (oppure: node server.js). Porta 8000, cambiabile con PORT=1234.
 //
-// In più, ogni secondo tiene aggiornato js/images-data.js (elenco e misure delle foto in "images/"):
-// non serve più far girare a parte watch_images.js.
+// In più, ogni secondo tiene aggiornato js/images-data.js (elenco e misure delle foto in "images/"), js/images-order.js
+// (l'ordine in cui il sito numera le foto) e js/images-slots.js (i posti fissi dei numeri: se una foto sparisce le altre non
+// cambiano numero): non serve più far girare a parte watch_images.js. Va riavviato dopo aver preso (pull) codice nuovo.
 
 const http = require('http');
 const fs = require('fs');
