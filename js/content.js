@@ -498,7 +498,7 @@ const ARCHIVE = {
                   "uid": "uid_1791600000003_4003",
                   "linkedImageSrc": "images/core archive/michelin-5.jpg",
                   "linkedImageLinkTo": "archive",
-                  "linkedImageProject": "michelin"
+                  "linkedImageProject": "commercial"
               },
               {
                   "type": "break",

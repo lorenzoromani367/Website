@@ -1029,6 +1029,9 @@ function clearSizeOverride(key) {
    foto dentro una galleria) — stessa logica di salvataggio delle dimensioni,
    store separato.
    ------------------------------------------------------------------------- */
+// L'ordine NON ha il suffisso ":d" / ":m" (layoutScopeSuffix) che hanno misure, posizioni e guide: è UNO SOLO per computer e telefono, così
+// riordinando una galleria sul computer cambia anche sul telefono (richiesta del proprietario, 21 dicembre). Non aggiungerlo mai a questa
+// chiave: le ultime prove di tests/cross-browser/saves.js lo controllano (riordino sul computer → telefono, anteprima, visitatore).
 const ORDER_STORE_KEY = "site-order-overrides-v1";
 
 function loadOrderOverrides() {

@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 750,
-  "updatedAt": "2026-12-21T14:37:57.440Z",
+  "version": 850,
+  "updatedAt": "2026-12-21T19:56:22.215Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -164,7 +164,7 @@ window.SITE_STATE = {
             "uid": "uid_1791600000003_4003",
             "linkedImageSrc": "images/core archive/michelin-5.jpg",
             "linkedImageLinkTo": "archive",
-            "linkedImageProject": "michelin"
+            "linkedImageProject": "commercial"
           },
           {
             "type": "break",
@@ -1547,6 +1547,30 @@ window.SITE_STATE = {
       },
       "project.stills.image.10": {
         "width": "272.304px",
+        "height": ""
+      },
+      "project.commercial.image.1": {
+        "width": "197.964px",
+        "height": ""
+      },
+      "project.commercial.image.2": {
+        "width": "291.269px",
+        "height": ""
+      },
+      "project.commercial.image.5": {
+        "width": "240.727px",
+        "height": ""
+      },
+      "project.commercial.image.6": {
+        "width": "213.382px",
+        "height": ""
+      },
+      "project.commercial.image.7": {
+        "width": "238.691px",
+        "height": ""
+      },
+      "project.commercial.image.8": {
+        "width": "213.382px",
         "height": ""
       }
     },

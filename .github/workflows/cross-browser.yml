@@ -79,8 +79,10 @@ jobs:
       # Le modifiche fatte da telefono (anteprima mobile) arrivano davvero su disco? Si avvia il server vero su una COPIA del sito (mai su
       # js/site-state.js del repository) e si ridimensiona una foto in otto modi: salvataggio e ricarica, chiusura o ricarica subito, file su
       # disco riportato indietro, mouse rilasciato fuori, gesto annullato dal browser, memoria del browser piena, indirizzo di rete (dove non
-      # si può salvare e il sito deve dirlo). Solo Chromium; non si fa quando si prova il sito vero (campo "url").
-      - name: Salvataggi delle modifiche (anteprima mobile)
+      # si può salvare e il sito deve dirlo). Poi due prove sull'ordine delle foto (richiesta del 21 dicembre): riordinato sul computer, l'ordine
+      # arriva su disco ed è lo stesso su telefono, anteprima mobile e visitatore; e in ogni galleria l'ordine è lo stesso su computer e su telefono.
+      # Solo Chromium; non si fa quando si prova il sito vero (campo "url").
+      - name: Salvataggi delle modifiche (anteprima mobile) e ordine delle foto
         if: ${{ !cancelled() && github.event.inputs.url == '' }}
         working-directory: tests/cross-browser
         run: node saves.js --out=report
