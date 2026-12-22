@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 900,
-  "updatedAt": "2026-12-22T15:38:30.562Z",
+  "version": 906,
+  "updatedAt": "2026-12-22T15:57:59.299Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -253,8 +253,9 @@ window.SITE_STATE = {
       "project.sospension.captionText.@sospension/recognition-1.jpg": "untitled (object)",
       "project.sospension.captionText.@sospension/recognition-9.jpg": "sardinia",
       "project.sospension.captionText.@sospension/recognition-8.jpg": "red",
-      "project.commercial.captionText.@commercial/dries van noten tie.jpg": "dries van noten tie",
-      "project.commercial.captionText.@commercial/img20260609_17030451-positive-2 copia.jpg": "almyra"
+      "project.commercial.captionText.@commercial/dries van noten tie.jpg": "dries van noten\n tie",
+      "project.commercial.captionText.@commercial/img20260609_17030451-positive-2 copia.jpg": "almyra",
+      "project.commercial.captionText.@commercial/j. kronester bavaria tea set.jpg": "j. kronester bavaria \ntea set"
     },
     "site-caption-rebuild-v1": 1,
     "site-extra-text-v1": {
@@ -1227,7 +1228,7 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.commercial.image.7": {
-        "width": "371.375px",
+        "width": "323.418px",
         "height": ""
       },
       "project.commercial.image.0": {
@@ -1248,6 +1249,10 @@ window.SITE_STATE = {
       },
       "project.commercial.image.10": {
         "width": "305.309px",
+        "height": ""
+      },
+      "project.commercial.captionSize.@commercial/j. kronester bavaria tea set.jpg": {
+        "width": "255.586px",
         "height": ""
       }
     },
