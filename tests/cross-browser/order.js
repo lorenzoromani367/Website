@@ -8,7 +8,7 @@
    più fino in fondo. Ora le foto che c'erano restano dove sono e quelle nuove vanno in fondo; l'ordine ricordato sta in js/images-order.js.
 
    I POSTI FISSI (22 dicembre): non bastava. Se una foto veniva TOLTA dalla cartella (cancellata, spostata, rinominata) le foto dopo di lei scalavano di un
-   posto e prendevano le misure e le didascalie spostate di un'altra (21 dicembre, foto passate da Stills a Commercial). Ora js/images-slots.js ricorda il posto
+   posto e prendevano le misure e le didascalie spostate di un'altra (20 dicembre, foto passate da Stills a Commercial). Ora js/images-slots.js ricorda il posto
    di ogni foto per sempre: una foto che sparisce lascia il posto vuoto, le altre non cambiano numero. Anche questo si prova qui sotto.
 
    Cosa fa, senza aprire nessun browser (dura un secondo):

@@ -12,7 +12,7 @@
 
    I POSTI FISSI (22 dicembre). Non bastava: se una foto veniva TOLTA dalla cartella (cancellata, spostata in un'altra cartella, rinominata), l'ordine ricordato
    la dimenticava e le foto dopo di lei scalavano di un posto: ognuna prendeva le misure, il posto delle didascalie e l'ordine salvati per quella prima (successo
-   il 21 dicembre con le foto passate da Stills a Commercial). Ora ogni cartella ha il suo REGISTRO DEI POSTI, js/images-slots.js (window.IMAGE_SLOTS): l'elenco
+   il 20 dicembre con le foto passate da Stills a Commercial). Ora ogni cartella ha il suo REGISTRO DEI POSTI, js/images-slots.js (window.IMAGE_SLOTS): l'elenco
    dei percorsi delle foto nell'ordine in cui sono state viste la prima volta. Il NUMERO di una foto è il suo posto nel registro, e un posto non si toglie
    mai: se la foto sparisce il posto resta vuoto, se ricompare con lo stesso nome torna al suo posto, una foto nuova va in fondo. Così le altre foto non
    cambiano numero, e tutto ciò che è salvato per il loro numero (misure, ordine, posti delle didascalie) resta dov'è. Se una cartella viene rinominata
