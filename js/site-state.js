@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 870,
-  "updatedAt": "2026-12-22T15:28:30.417Z",
+  "version": 900,
+  "updatedAt": "2026-12-22T15:38:30.562Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -311,10 +311,10 @@ window.SITE_STATE = {
         8
       ],
       "project.stills.imageOrder": [
-        1,
-        2,
         3,
         4,
+        1,
+        2,
         5,
         6,
         7,
@@ -404,6 +404,7 @@ window.SITE_STATE = {
         4,
         9,
         7,
+        10,
         5,
         2,
         1,
@@ -498,6 +499,10 @@ window.SITE_STATE = {
         "y": 0
       },
       "project.counterpart.imagePos.18": {
+        "x": 0,
+        "y": 300
+      },
+      "project.commercial.imagePos.10": {
         "x": 0,
         "y": 300
       }
@@ -726,7 +731,7 @@ window.SITE_STATE = {
         "height": "916.76px"
       },
       "project.stills.image.14": {
-        "width": "481.755px",
+        "width": "390.094px",
         "height": ""
       },
       "project.boudaries.image.12": {
@@ -754,7 +759,7 @@ window.SITE_STATE = {
         "height": "749.334px"
       },
       "project.stills.image.12": {
-        "width": "544.833px",
+        "width": "489.551px",
         "height": ""
       },
       "project.homes.image.6": {
@@ -882,7 +887,7 @@ window.SITE_STATE = {
         "height": "948.695px"
       },
       "project.stills.image.17": {
-        "width": "373.6px",
+        "width": "339.192px",
         "height": ""
       },
       "zoom:images/stills/frederique constant wristwatch.jpg": {
@@ -898,7 +903,7 @@ window.SITE_STATE = {
         "height": "735.559px"
       },
       "project.stills.image.19": {
-        "width": "475.495px",
+        "width": "396.17px",
         "height": ""
       },
       "project.stills.zoom.19": {
@@ -1058,23 +1063,23 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.stills.image.9": {
-        "width": "416.414px",
+        "width": "372.543px",
         "height": ""
       },
       "project.stills.image.7": {
-        "width": "462.221px",
+        "width": "407.043px",
         "height": ""
       },
       "project.stills.image.5": {
-        "width": "395.616px",
+        "width": "356.132px",
         "height": ""
       },
       "project.stills.image.4": {
-        "width": "367.115px",
+        "width": "342.101px",
         "height": ""
       },
       "project.stills.image.3": {
-        "width": "404.55px",
+        "width": "372.399px",
         "height": ""
       },
       "project.stills.image.20": {
@@ -1134,43 +1139,43 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.stills.image.1": {
-        "width": "364.23px",
+        "width": "332.195px",
         "height": ""
       },
       "project.stills.image.2": {
-        "width": "329.08px",
+        "width": "301.865px",
         "height": ""
       },
       "project.stills.image.13": {
-        "width": "363.63px",
+        "width": "333.84px",
         "height": ""
       },
       "project.stills.image.10": {
-        "width": "466.72px",
+        "width": "405.431px",
         "height": ""
       },
       "project.stills.image.16": {
-        "width": "503px",
+        "width": "460.911px",
         "height": ""
       },
       "project.commercial.image.5": {
-        "width": "375.115px",
+        "width": "347.379px",
         "height": ""
       },
       "project.commercial.image.6": {
-        "width": "378.453px",
+        "width": "355.867px",
         "height": ""
       },
       "project.commercial.image.1": {
-        "width": "342.946px",
+        "width": "324.078px",
         "height": ""
       },
       "project.commercial.image.3": {
-        "width": "476.395px",
+        "width": "450.147px",
         "height": ""
       },
       "project.commercial.image.4": {
-        "width": "486.077px",
+        "width": "450.279px",
         "height": ""
       },
       "project.commercial.zoom.4": {
@@ -1218,11 +1223,11 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.commercial.image.9": {
-        "width": "507.946px",
+        "width": "461.161px",
         "height": ""
       },
       "project.commercial.image.7": {
-        "width": "408.32px",
+        "width": "371.375px",
         "height": ""
       },
       "project.commercial.image.0": {
@@ -1230,7 +1235,19 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.commercial.image.8": {
-        "width": "362.664px",
+        "width": "347.426px",
+        "height": ""
+      },
+      "project.stills.image.6": {
+        "width": "346.402px",
+        "height": ""
+      },
+      "project.stills.image.8": {
+        "width": "300.555px",
+        "height": ""
+      },
+      "project.commercial.image.10": {
+        "width": "305.309px",
         "height": ""
       }
     },
