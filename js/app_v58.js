@@ -754,6 +754,9 @@ function stablePhotoPath(path) {
 (function mergeDynamicImages() {
   if (typeof window.DYNAMIC_IMAGES === "undefined" || typeof PROJECTS === "undefined" || typeof ARCHIVE === "undefined") return;
 
+  let photoFolders = null; // le foto di adesso, cartella per cartella (si calcola una volta sola, solo se serve ai posti fissi)
+  const photosByFolder = () => photoFolders || (photoFolders = window.PhotoOrder.groupByFolder(window.DYNAMIC_IMAGES));
+
   const mergeProjectImages = (project, folderSlug, ownSlug) => {
     const folderPrefix = `images/${folderSlug.toLowerCase()}/`;
     // Le foto prendono il loro NUMERO (e con lui le misure e l'ordine salvati in modalità modifica) da qui: nell'ordine ricordato in
@@ -774,6 +777,43 @@ function stablePhotoPath(path) {
         const moved = projectFiles.find(pf => pf.slice(folderPrefix.length).toLowerCase() === fileName);
         if (moved) img.src = moved;
       });
+    }
+
+    // POSTI FISSI (22 dicembre; vedi js/photo-order.js e js/images-slots.js). Il NUMERO di una foto — a cui sono legate le misure, l'ordine e il posto delle
+    // didascalie salvati in modalità modifica — è il suo posto nel registro della cartella, non la sua posizione fra i file che ci sono adesso: prima, togliere
+    // una foto dalla cartella (cancellarla, spostarla in un'altra cartella, rinominarla) faceva scalare di uno tutte le seguenti, che prendevano le misure e
+    // le didascalie di un'altra. Ora una foto che non c'è più lascia il suo posto VUOTO (una voce con "_gone": nessuna pagina la mostra, ma il numero resta
+    // occupato) e le altre non si muovono; se la foto ricompare con lo stesso nome torna al suo posto; una foto nuova va in fondo.
+    // Le voci di content.js (misure, didascalia) si legano alla foto dal nome del file, come sempre, non dalla posizione.
+    // Senza il registro (o per il Core Archive, che non ha numeri salvati) resta il vecchio modo, qui sotto.
+    const slotRegistry = ownSlug !== undefined && window.PhotoOrder && window.PhotoOrder.resolveSlots && window.IMAGE_SLOTS && typeof window.IMAGE_SLOTS === "object" ? window.IMAGE_SLOTS : null;
+    if (slotRegistry) {
+      const PO = window.PhotoOrder;
+      const { slots } = PO.resolveSlots(slotRegistry, photosByFolder(), PO.keyOf(folderSlug), window.IMAGE_ORDER);
+      const slotOf = new Map(slots.map((path, i) => [PO.keyOf(path), i]));
+      const present = new Set(projectFiles.map((path) => PO.keyOf(path)));
+      const folderKeyPrefix = PO.keyOf(folderPrefix);
+      const previousKeyPrefix = previousPrefix ? PO.keyOf(previousPrefix) : null;
+      const entryAt = []; // posto → voce di content.js per quella foto, se c'è
+      const aside = []; // voci che non sono foto di questa cartella (segnaposto senza foto, foto di un'altra cartella): restano com'erano, davanti
+      project.images.forEach((img) => {
+        const key = img.src ? PO.keyOf(img.src) : null;
+        if (key === null || (!key.startsWith(folderKeyPrefix) && !(previousKeyPrefix && key.startsWith(previousKeyPrefix)))) {
+          aside.push(img);
+          return;
+        }
+        const slot = slotOf.get(key);
+        // Una voce di content.js per una foto che già prima dei posti fissi non c'era più nella cartella non ha un posto (come prima: non conta);
+        // se il file ricompare avrà un posto nuovo in fondo, e la voce (misure) si lega a lui dal nome.
+        if (slot !== undefined && !entryAt[slot]) entryAt[slot] = img;
+      });
+      project.images = aside.concat(slots.map((path, i) => {
+        const entry = entryAt[i] || { caption: "", src: path };
+        if (present.has(PO.keyOf(path))) entry.src = path; // il nome vero del file, con le sue maiuscole e minuscole
+        else entry._gone = true; // la foto non c'è più: il posto resta, vuoto
+        return entry;
+      }));
+      return;
     }
 
     // Rimuove i file fisicamente cancellati, ignorando i placeholder (src == null)
@@ -2864,7 +2904,7 @@ function openExportPanel() {
        const slug = prefix.replace(/^project\./, '');
        const proj = typeof PROJECTS !== "undefined" ? PROJECTS.find(p => p.slug === slug) : null;
        if (proj && proj.images) {
-          imagesToReset = proj.images;
+          imagesToReset = proj.images.filter((img) => !img._gone); // i posti vuoti (foto che non ci sono più) non si toccano
        }
     }
     
@@ -2989,7 +3029,7 @@ function ensureEditModeUI() {
       const sizeOverrides = loadSizeOverrides();
       const zoomBoxesToWrite = [];
       PROJECTS.forEach((project) => (project.images || []).forEach((image, idx) => {
-        if (!image.src) return;
+        if (!image.src || image._gone) return; // (un posto vuoto, foto che non c'è più, non si tocca)
         const photo = zoomPhoto(image.src);
         const size = (photo && sizeOverrides[photo.key]) || sizeOverrides[`project.${project.slug}.zoom.${idx}`];
         if (size) zoomBoxesToWrite.push({ src: image.src, size });
@@ -3366,7 +3406,7 @@ function contentImageOf(photo) {
   if (!photo || typeof PROJECTS === "undefined") return null;
   const wanted = photo.src.toLowerCase();
   for (const project of PROJECTS) {
-    const found = (project.images || []).find((image) => image.src && String(image.src).toLowerCase() === wanted);
+    const found = (project.images || []).find((image) => image.src && !image._gone && String(image.src).toLowerCase() === wanted);
     if (found) return found;
   }
   return null;
@@ -6989,7 +7029,7 @@ async function renderProject(slug) {
   const order = currentImageOrder(orderKey, project.images.length);
   const baseImages = order.map((origIndex) => {
     const img = project.images[origIndex];
-    if (!img) return null; // Fallback se c'erano id invalidi (es. extra images) salvati per sbaglio
+    if (!img || img._gone) return null; // Fallback se c'erano id invalidi (es. extra images) salvati per sbaglio; e il posto vuoto di una foto che non c'è più (vedi mergeDynamicImages)
     return { ...img, _index: origIndex, _src: resolveImageSrc(project.slug, origIndex, img) };
   }).filter(Boolean);
   const images = applyImageOverrides(galleryKey, project.slug, baseImages);
@@ -7622,7 +7662,7 @@ function openAllPhotosIndex() {
     const order = currentImageOrder(orderKey, project.images.length);
     const baseImages = order.map((origIndex) => {
       const img = project.images[origIndex];
-      if (!img) return null;
+      if (!img || img._gone) return null; // il posto vuoto di una foto che non c'è più non si mostra
       return { ...img, _index: origIndex, _src: resolveImageSrc(project.slug, origIndex, img), _project: project };
     }).filter(Boolean);
     const images = applyImageOverrides(galleryKey, project.slug, baseImages);
@@ -8146,7 +8186,7 @@ function archiveImageProject(src, linkTo, savedSlug) {
     if (twinProject) return twinProject;
   }
   const fileName = lower.split("/").pop();
-  const sameName = PROJECTS.filter((project) => (project.images || []).some((img) => img.src && img.src.toLowerCase().split("/").pop() === fileName));
+  const sameName = PROJECTS.filter((project) => (project.images || []).some((img) => img.src && !img._gone && img.src.toLowerCase().split("/").pop() === fileName));
   if (sameName.length === 1) return sameName[0];
   const prefix = fileName.replace(/\.[a-z0-9]+$/, "").replace(/-\d+(-\d+)?$/, "");
   if (bySlug(prefix)) return bySlug(prefix);

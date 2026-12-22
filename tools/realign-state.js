@@ -10,6 +10,10 @@
 // foto spostata vengono ripuntate al file nuovo (e al progetto nuovo). Le voci delle foto uscite dal progetto si tolgono (restano nella
 // cronologia di Git); le foto nuove non hanno voci e partono con le misure di serie.
 //
+// NOTA (22 dicembre): le foto hanno ora POSTI FISSI (js/images-slots.js, vedi README «Posti fissi delle foto»): togliere, spostare o rinominare
+// foto NON fa più scalare i numeri delle altre, quindi per questo scopo lo strumento non serve più. Resta per rinumerare dati salvati con i numeri
+// di un elenco diverso (per esempio dati di prima dei posti fissi). Se lo usi comunque, dopo --apply la prova delle misure è obbligatoria (CLAUDE.md).
+//
 // Uso (dalla cartella del sito):
 //   node tools/realign-state.js [--base <commit>] [--target WORKTREE|<commit>] [--apply] [--bump 100]
 //   --base    il commit con cui i numeri salvati erano allineati (di solito: l'ultimo prima dello spostamento delle foto).

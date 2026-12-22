@@ -1,7 +1,9 @@
 // Genera js/images-data.js: l'elenco delle foto in "images/", le loro misure vere
 // (larghezza x altezza) e l'elenco dei file in "testi/". Genera anche js/images-order.js:
 // l'ORDINE in cui il sito numera le foto (le foto che c'erano restano dove sono, le nuove
-// vanno in fondo: vedi js/photo-order.js).
+// vanno in fondo: vedi js/photo-order.js) e, dal 22 dicembre, tiene aggiornato js/images-slots.js:
+// il REGISTRO DEI POSTI FISSI (ogni foto ha un posto per sempre: se una foto sparisce il suo posto
+// resta vuoto e le altre non cambiano numero).
 //
 //   node watch_images.js          genera i file e resta in ascolto (si aggiornano da soli)
 //   node watch_images.js --once   genera i file una volta e finisce (usato anche dalla pubblicazione)
@@ -19,6 +21,7 @@ const IMAGES_DIR = path.join(ROOT, 'images');
 const TEXTS_DIR = path.join(ROOT, 'testi');
 const OUTPUT_FILE = path.join(ROOT, 'js', 'images-data.js');
 const ORDER_FILE = path.join(ROOT, 'js', 'images-order.js');
+const SLOTS_FILE = path.join(ROOT, 'js', 'images-slots.js');
 const IMAGE_RE = /\.(jpg|jpeg|png|webp|gif)$/i;
 
 function scanDirectory(dir, fileList = []) {
@@ -150,7 +153,35 @@ function readOrderMemory() {
   }
 }
 
-function render(memory) {
+// I POSTI FISSI (22 dicembre; vedi js/photo-order.js). Il registro sta in js/images-slots.js (window.IMAGE_SLOTS): per ogni cartella i percorsi delle foto nell'ordine
+// in cui sono state viste la prima volta, anche quelle che non ci sono più. Si aggiorna solo aggiungendo: un posto non si toglie e non si sposta mai.
+//  - Se il file NON c'è non lo si crea da soli: il sito, senza registro, numera le foto come prima del 22 dicembre, e un registro ripartito da zero
+//    darebbe alle foto numeri diversi da quelli di oggi (le misure salvate finirebbero sulle foto sbagliate). Il file sta nel repository.
+//  - Se c'è ma non si legge (righe di conflitto di GitHub Desktop, file a metà mentre git lo scrive) non si tocca, come per l'ordine: non si perdono i posti.
+let slotsWarned = false;
+function readSlotsMemory() {
+  let text;
+  try {
+    text = fs.readFileSync(SLOTS_FILE, 'utf8');
+  } catch (e) {
+    return { exists: false, ok: true, map: {} };
+  }
+  try {
+    const sandbox = {};
+    new Function('window', text)(sandbox);
+    const raw = sandbox.IMAGE_SLOTS;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('manca window.IMAGE_SLOTS');
+    const map = {};
+    Object.keys(raw).forEach((key) => {
+      if (Array.isArray(raw[key])) map[key] = raw[key].filter((p) => typeof p === 'string');
+    });
+    return { exists: true, ok: true, map };
+  } catch (e) {
+    return { exists: true, ok: false, map: {} };
+  }
+}
+
+function render(memory, slotsMemory) {
   // sort() semplice: stesso ordine su Mac, Windows e sul server di pubblicazione
   const images = scanDirectory(IMAGES_DIR).sort();
   const sizeLines = [];
@@ -182,6 +213,12 @@ function render(memory) {
       '// Generato automaticamente da watch_images.js (o dal server locale) — non modificare a mano.\n' +
       '// L\'ORDINE in cui il sito numera le foto: quelle che c\'erano restano dove sono, le nuove vanno in fondo (vedi js/photo-order.js).\n' +
       `window.IMAGE_ORDER = ${JSON.stringify(PhotoOrder.arrange(images, memory.list), null, 2)};\n`,
+    slotsText:
+      '// Generato automaticamente da watch_images.js (o dal server locale) — non modificare a mano e NON CANCELLARE: è la memoria dei numeri delle foto.\n' +
+      '// I POSTI FISSI delle foto: per ogni cartella, i percorsi nell\'ordine in cui le foto sono state viste la prima volta. Il NUMERO di una foto (e con lui le\n' +
+      '// misure, l\'ordine e il posto delle didascalie salvati per lei) è il suo posto qui. Un posto non si toglie mai: se una foto sparisce il posto resta vuoto\n' +
+      '// e le altre non cambiano numero; se ricompare con lo stesso nome torna al suo posto; una foto nuova va in fondo (vedi js/photo-order.js).\n' +
+      `window.IMAGE_SLOTS = ${JSON.stringify(PhotoOrder.computeSlotMap(slotsMemory.map, images, memory.list), null, 2)};\n`,
   };
 }
 
@@ -201,7 +238,8 @@ function writeIfChanged(file, text) {
 // Riscrive i file solo se qualcosa è cambiato. "changed" = ne ha riscritto almeno uno.
 function generate() {
   const memory = readOrderMemory();
-  const { count, text, orderText } = render(memory);
+  const slotsMemory = readSlotsMemory();
+  const { count, text, orderText, slotsText } = render(memory, slotsMemory);
   let changed = writeIfChanged(OUTPUT_FILE, text);
   if (memory.ok) {
     if (writeIfChanged(ORDER_FILE, orderText)) changed = true;
@@ -209,11 +247,19 @@ function generate() {
     orderWarned = true;
     console.warn('js/images-order.js c\'è ma non si legge (righe di conflitto? file a metà?): non lo riscrivo. Se resta così, sistemalo o cancellalo.');
   }
+  if (slotsMemory.exists) {
+    if (slotsMemory.ok) {
+      if (writeIfChanged(SLOTS_FILE, slotsText)) changed = true;
+    } else if (!slotsWarned) {
+      slotsWarned = true;
+      console.warn('js/images-slots.js c\'è ma non si legge (righe di conflitto? file a metà?): non lo riscrivo. NON cancellarlo: è la memoria dei numeri delle foto. Sistemalo, o chiedi aiuto.');
+    }
+  }
   return { changed, count };
 }
 
 function log(result) {
-  console.log(`[${new Date().toLocaleTimeString()}] images-data.js e images-order.js aggiornati (${result.count} foto trovate)`);
+  console.log(`[${new Date().toLocaleTimeString()}] images-data.js, images-order.js e images-slots.js aggiornati (${result.count} foto trovate)`);
 }
 
 module.exports = { generate, readImageSize };
