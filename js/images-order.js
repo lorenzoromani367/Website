@@ -125,7 +125,6 @@ window.IMAGE_ORDER = [
   "images/larvae/sunset-of-flower.jpg",
   "images/larvae/youre-ugly-catherine.jpg",
   "images/commercial/giamp.JPG",
-  "images/stills/furla messenger bag.jpg",
   "images/commercial/Dries Van Noten tie.jpg",
   "images/commercial/Frederique Constant wristwatch.JPG",
   "images/commercial/Sophienwald wine glasses.JPG",
@@ -134,5 +133,6 @@ window.IMAGE_ORDER = [
   "images/commercial/almyra.jpg",
   "images/commercial/delta, athens.jpg",
   "images/commercial/panama bold by paola navone for baxter.JPG",
-  "images/commercial/interior design by k-studio for manna.JPG"
+  "images/commercial/interior design by k-studio for manna.JPG",
+  "images/commercial/furla messenger bag.jpg"
 ];

@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 850,
-  "updatedAt": "2026-12-21T19:56:22.215Z",
+  "version": 870,
+  "updatedAt": "2026-12-22T15:28:30.417Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -312,7 +312,6 @@ window.SITE_STATE = {
       ],
       "project.stills.imageOrder": [
         1,
-        20,
         2,
         3,
         4,
@@ -405,12 +404,11 @@ window.SITE_STATE = {
         4,
         9,
         7,
-        1,
         5,
         2,
+        1,
         6,
         3,
-        0,
         8
       ]
     },
@@ -518,7 +516,8 @@ window.SITE_STATE = {
       "project.stills": [
         "src:images/stills/senza titolo-1.JPG",
         "src:images/stills/stills-2.jpg",
-        "src:images/stills/pot and bowl.JPG"
+        "src:images/stills/pot and bowl.JPG",
+        "src:images/stills/furla messenger bag.jpg"
       ],
       "project.boudaries": [
         "src:images/boudaries/6 stage.JPG",
@@ -536,6 +535,9 @@ window.SITE_STATE = {
       ],
       "project.counterpart": [
         "src:images/counterpart/recognition-5.jpg"
+      ],
+      "project.commercial": [
+        "src:images/commercial/giamp.JPG"
       ]
     },
     "site-size-overrides-v1:d": {
@@ -1164,7 +1166,7 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.commercial.image.3": {
-        "width": "423.383px",
+        "width": "476.395px",
         "height": ""
       },
       "project.commercial.image.4": {
@@ -1212,11 +1214,23 @@ window.SITE_STATE = {
         "height": "916.76px"
       },
       "project.commercial.image.2": {
-        "width": "452.992px",
+        "width": "395.427px",
         "height": ""
       },
       "project.commercial.image.9": {
-        "width": "545.889px",
+        "width": "507.946px",
+        "height": ""
+      },
+      "project.commercial.image.7": {
+        "width": "408.32px",
+        "height": ""
+      },
+      "project.commercial.image.0": {
+        "width": "467.233px",
+        "height": ""
+      },
+      "project.commercial.image.8": {
+        "width": "362.664px",
         "height": ""
       }
     },
@@ -1554,11 +1568,11 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.commercial.image.2": {
-        "width": "291.269px",
+        "width": "249.496px",
         "height": ""
       },
       "project.commercial.image.5": {
-        "width": "240.727px",
+        "width": "218.705px",
         "height": ""
       },
       "project.commercial.image.6": {
@@ -1566,11 +1580,23 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.commercial.image.7": {
-        "width": "238.691px",
+        "width": "220.168px",
         "height": ""
       },
       "project.commercial.image.8": {
         "width": "213.382px",
+        "height": ""
+      },
+      "project.commercial.image.9": {
+        "width": "257.119px",
+        "height": ""
+      },
+      "project.commercial.image.4": {
+        "width": "247.647px",
+        "height": ""
+      },
+      "project.commercial.image.3": {
+        "width": "257.917px",
         "height": ""
       }
     },

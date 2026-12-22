@@ -16,7 +16,8 @@ window.IMAGE_SLOTS = {
     "images/commercial/almyra.jpg",
     "images/commercial/delta, athens.jpg",
     "images/commercial/panama bold by paola navone for baxter.JPG",
-    "images/commercial/interior design by k-studio for manna.JPG"
+    "images/commercial/interior design by k-studio for manna.JPG",
+    "images/commercial/furla messenger bag.jpg"
   ],
   "complicity": [
     "images/complicity/1 wire.JPG",
@@ -80,7 +81,7 @@ window.IMAGE_SLOTS = {
   ],
   "homes": [
     "images/homes/1 wine.jpg",
-    "images/homes/3 left.jpg",
+    "images/homes/3 left.JPG",
     "images/homes/4 squatting.jpg",
     "images/homes/5 church.jpg",
     "images/homes/6 huts.jpg",
