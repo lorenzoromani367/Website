@@ -643,6 +643,8 @@ const FINGER_SWIPE_ON = SWIPE_FINGER && !/[?&]swipe=old(&|$)/.test(location.sear
 const PAGE_SNAP = true;          // false: la pagina si ferma dove capita (com'era). Anche con ?snap=off nell'indirizzo, per confrontare
 const SNAP_COMMIT_PX = 24;       // di quanto deve essere scesa (o salita) la pagina in un gesto perché si agganci in fondo (o in alto); di meno: torna dov'era
 const SNAP_TOL_PX = 6;           // entro tanti px da uno dei due punti la pagina ci è già
+const SNAP_MIN_RANGE_PX = 60;    // una pagina che si scorre di meno («quasi tutta nello schermo») non ha due posizioni: non si aggancia niente e il dito scorre come vuole il browser
+const SNAP_MIN_RANGE_ANCHORED_PX = 12; // lo stesso per le gallerie con "anchorToEnd" (oggi «commercial»): lì si aggancia in fondo anche una pagina che si scorre di poco (a 390 × 844 «commercial» si scorre di 55-370 px a seconda della foto); sotto SNAP_TOL_PX × 2 la pagina è già in tutti e due i punti
 const SNAP_QUIET_MS = 110;       // dito alzato e pagina ferma da tanto: lo scorrimento è finito (la spinta del browser, finché dura, manda movimenti di continuo)
 // Lo scivolamento della pagina verso il punto (in alto o in fondo). 15 dicembre, sera, dal telefono vero: «va velocissimo, troppo veloce… una velocità ragionevole». Prima durava 0,3-0,56 s con una
 // frenata cubica che parte alla massima velocità (su 505 px: 0,42 s, fino a 3 px al ms, il 63 % della strada nei primi 100 ms). Ora parte da ferma, accelera piano e frena piano (coseno: la
@@ -4509,7 +4511,7 @@ function paragraphTextLines(p) {
   return text.split("\n").map((line) => line.trim()).filter((line) => line !== "").join("\n");
 }
 
-function renderGallery({ indexNumber, title, description, descriptionBox, images, projectNav, galleryKey }) {
+function renderGallery({ indexNumber, title, description, descriptionBox, images, projectNav, galleryKey, anchorToEnd = false }) {
   app.innerHTML = "";
   app.classList.add("has-fixed-bars");
   ensureEditModeUI();
@@ -5994,7 +5996,14 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
   // arriverebbe sopra FRAME_TOP_MARGIN dal bordo alto dello schermo (con una foto molto alta la barra resta sotto il bordo, come prima). Se la cima è già FUORI
   // dallo schermo, sopra (a telefono girato, o con una finestra bassa, chi è in fondo ha messo la pagina lì per la barra e la foto non si vede intera comunque),
   // non c'è niente da proteggere: la pagina segue il fondo.
+  // 23 dicembre, «devi far ancorare alla fine della pagina, al fondo pagina, la pagina commercial quando inizia lo scroll verso il basso»: una galleria con "anchorToEnd"
+  // (content.js, oggi «commercial») non ha questo limite. Le sue foto sono alte (la più alta 525 px sul telefono) e, con la regola della foto intera, la pagina si fermava prima del fondo: di 99 px con la
+  // foto più alta a 390 × 844, e con la finestra di un iPhone con le barre di Safari (circa 660-750 px) fino a 280 px con quasi metà delle foto, con la barra coi numeri e le frecce
+  // tagliata o fuori dallo schermo; e quando arrivava una foto più alta la pagina non la seguiva. Qui il «fondo» è sempre la fine vera della pagina (pageMaxScroll): la barra si vede sempre, e
+  // se la foto non entra nello schermo insieme alla barra è la cima della foto a restare un po' fuori.
+  const snapMinRange = anchorToEnd ? SNAP_MIN_RANGE_ANCHORED_PX : SNAP_MIN_RANGE_PX; // (quanto deve scorrere la pagina perché abbia due posizioni: vedi settleSnap e onLockTouchMove)
   const phoneFollowLimit = () => {
+    if (anchorToEnd) return Infinity;
     const frame = figures[current] && figures[current].querySelector(".photo-frame");
     if (!frame) return Infinity;
     const photo = frame.querySelector("img") || frame; // (la cornice comprende anche la didascalia, che sta più in basso della foto: conta la foto)
@@ -6101,7 +6110,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     const y = window.scrollY;
     const top = 0;
     const bottom = snapBottomStop();
-    if (bottom < 60) { noteLock({ claimed: false, how: "rilascio", why: "pagina quasi tutta nello schermo" }); return; } // non c'è dove andare
+    if (bottom < snapMinRange) { noteLock({ claimed: false, how: "rilascio", why: "pagina quasi tutta nello schermo" }); return; } // non c'è dove andare
     if (y < -1 || y > pageMaxScroll() + 1) { noteLock({ claimed: false, how: "rilascio", why: `rimbalzo oltre il bordo (${Math.round(y)} px)` }); return; } // iOS: si lascia finire
     if (Math.abs(y - top) <= SNAP_TOL_PX || Math.abs(y - bottom) <= SNAP_TOL_PX) { noteLock({ claimed: false, how: "rilascio", why: "la pagina è già in un punto", from: Math.round(seq.startY), to: Math.round(y) }); return; }
     const moved = y - seq.startY;
@@ -6204,7 +6213,7 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
       }
       if (!e.cancelable) { noteLock({ claimed: false, why: "il browser ha già cominciato a scorrere (non annullabile): vale l'aggancio a dito alzato", ...info }); return; }
       const bottom = snapBottomStop();
-      if (bottom < 60) { noteLock({ claimed: false, why: "pagina quasi tutta nello schermo", ...info }); return; }
+      if (bottom < snapMinRange) { noteLock({ claimed: false, why: "pagina quasi tutta nello schermo", ...info }); return; }
       const y = window.scrollY;
       // Dal punto in alto il dito in giù non porta da nessuna parte: lo si lascia al browser (tirare giù per aggiornare la pagina, il rimbalzo)
       if (dy > 0 && y <= SNAP_TOL_PX) { noteLock({ claimed: false, why: "già in alto: il dito in giù resta al browser (aggiornare la pagina)", ...info }); return; }
@@ -7058,6 +7067,7 @@ async function renderProject(slug) {
     images,
     projectNav: standalone ? null : { slug: project.slug, prevSlug, nextSlug },
     galleryKey,
+    anchorToEnd: project.anchorToEnd === true, // "anchorToEnd: true" in content.js (oggi «commercial»): vedi phoneFollowLimit in renderGallery
   });
 }
 

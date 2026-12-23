@@ -310,10 +310,15 @@ mobile: { width: "320px", height: "363px" },
   // si raggiunge dal collegamento «commercial →» sotto «core archive» (FOOTER_LINKS qui sotto). Le foto si prendono da sole dalla cartella
   // images/commercial/ (come per ogni progetto: basta copiarcele, niente da scrivere qui), il testo da testi/commercial.txt se lo scrivi.
   // Con la cartella vuota la pagina c'è ma non ha foto; si riempie appena ne metti.
+  // "anchorToEnd: true" (23 dicembre, richiesta del proprietario: «devi far ancorare alla fine della pagina, al fondo pagina, la pagina commercial quando
+  // inizia lo scroll verso il basso»): sul telefono questa pagina, appena si comincia a scorrere in giù, va in fondo VERO e ci resta mentre le foto cambiano
+  // (la barra col numero e le frecce sempre in vista). Le altre gallerie, quando una foto è così alta che non entra nello schermo insieme alla barra,
+  // fermano la pagina prima del fondo per far vedere la foto intera (regola «foto sempre intera»): per «commercial» no. Si può dare a qualunque progetto.
   {
     slug: "commercial",
     name: "Commercial",
     inHome: false,
+    anchorToEnd: true,
     images: [],
   }
 ];
