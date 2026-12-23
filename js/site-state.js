@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 906,
-  "updatedAt": "2026-12-22T15:57:59.299Z",
+  "version": 1006,
+  "updatedAt": "2026-12-23T12:40:04.157Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -1619,6 +1619,70 @@ window.SITE_STATE = {
       },
       "project.commercial.image.3": {
         "width": "257.917px",
+        "height": ""
+      },
+      "project.counterpart.image.7": {
+        "width": "252.79px",
+        "height": ""
+      },
+      "project.counterpart.image.3": {
+        "width": "257.91px",
+        "height": ""
+      },
+      "project.counterpart.image.6": {
+        "width": "261.54px",
+        "height": ""
+      },
+      "project.counterpart.image.8": {
+        "width": "350px",
+        "height": ""
+      },
+      "project.counterpart.image.12": {
+        "width": "215.42px",
+        "height": ""
+      },
+      "project.counterpart.image.16": {
+        "width": "284px",
+        "height": ""
+      },
+      "project.counterpart.image.18": {
+        "width": "350px",
+        "height": ""
+      },
+      "project.sospension.image.0": {
+        "width": "223.52px",
+        "height": ""
+      },
+      "project.sospension.image.1": {
+        "width": "276.36px",
+        "height": ""
+      },
+      "project.sospension.image.4": {
+        "width": "276.94px",
+        "height": ""
+      },
+      "project.sospension.image.5": {
+        "width": "294.95px",
+        "height": ""
+      },
+      "project.sospension.image.7": {
+        "width": "350px",
+        "height": ""
+      },
+      "project.sospension.image.9": {
+        "width": "263.59px",
+        "height": ""
+      },
+      "project.maniac.image.3": {
+        "width": "350px",
+        "height": ""
+      },
+      "project.maniac.image.5": {
+        "width": "343.02px",
+        "height": ""
+      },
+      "project.commercial.image.10": {
+        "width": "350px",
         "height": ""
       }
     },

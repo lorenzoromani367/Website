@@ -33,6 +33,7 @@ const pw = (() => {
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const m = a.match(/^--([^=]+)=?(.*)$/); return [m[1], m[2] === '' ? true : m[2]]; }));
 const SRC = path.resolve(String(args.src || path.join(__dirname, '..', '..')));
 const OUT = path.resolve(String(args.out || 'report'));
+const ONLY = args.only ? String(args.only).toLowerCase() : null; // solo le prove il cui nome contiene questo testo (per provarne una sola)
 const ROUTE = '#/project/boudaries';
 const KEY = 'project.boudaries.image.0';
 const KEY_NEXT = 'project.boudaries.image.1';
@@ -116,6 +117,35 @@ async function dragWithMouse(page, frame, dx, { n = 0, releaseOutside = false } 
   await page.mouse.up();
   return { before: info.width, after: await photoWidth(frame, n) };
 }
+// la pagina dell'editor sul computer, nella galleria della prova, con la modalità modifica accesa
+async function openEditorPage(page, base, route = ROUTE) {
+  await page.goto('about:blank');
+  await page.goto(`${base}/?edit${route}`, { waitUntil: 'load', timeout: 45000 });
+  await page.waitForSelector('.photo-track > figure.photo', { timeout: 25000 });
+  await waitReady(page); await sleep(1200);
+  await enterEdit(page);
+}
+// trascina la maniglia della foto "n" di "dx" px con il mouse, sulla pagina del computer (senza anteprima)
+async function dragOnPage(page, dx, { n = 0 } = {}) {
+  await page.evaluate((i) => { document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')[i].querySelector('.photo-frame').scrollIntoView({ block: 'center' }); }, n);
+  await sleep(300);
+  const info = await handleCenter(page, n);
+  await page.mouse.move(info.x, info.y);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(info.x + (dx * i) / 8, info.y);
+  await page.mouse.up();
+  return { before: info.width, after: await photoWidth(page, n) };
+}
+// Il segno verde «Salvato su disco alle …» in basso a destra (id save-success-badge): c'è, si vede, sta nell'angolo e dice «disco»?
+const greenBadge = (where) => where.evaluate(() => {
+  const b = document.getElementById('save-success-badge');
+  if (!b) return null;
+  const r = b.getBoundingClientRect(); const st = getComputedStyle(b);
+  return { text: b.textContent, shown: st.opacity === '1' && r.width > 0 && r.height > 0, color: st.backgroundColor, right: Math.round(window.innerWidth - r.right), bottom: Math.round(window.innerHeight - r.bottom) };
+});
+const dropBadge = (where) => where.evaluate(() => { const b = document.getElementById('save-success-badge'); if (b) b.remove(); }); // così si vede solo quello che compare DOPO il gesto
+const waitGreen = (where, ms = 5000) => until(async () => { const b = await greenBadge(where); return b && b.shown && /Salvato su disco alle/.test(b.text) ? b : null; }, ms, 100);
+const isGreenCorner = (b) => !!b && b.color === 'rgb(43, 122, 75)' && b.right >= 0 && b.right <= 40 && b.bottom >= 0 && b.bottom <= 40;
 // stesso trascinamento con il dito su una pagina da telefono vera (formato telefono, senza anteprima); "end": come finisce il gesto
 async function dragWithTouch(ctx, page, dx, end) {
   const info = await handleCenter(page, 0);
@@ -240,6 +270,67 @@ const TESTS = [
     const warned = /NON vanno su disco/.test(said.alarm) && /NON salvato su disco/.test(said.badge);
     return { ok: before === after && warned, text: `foto ${r.before.toFixed(1)} → ${r.after.toFixed(1)} px, su disco prima ${before} dopo ${after} (deve restare uguale); avvisi: allarme ${said.alarm ? 'sì' : 'NO'}, riquadro rosso ${said.badge ? 'sì' : 'NO'}` };
   }],
+  // Richiesta del proprietario (23 dicembre): «ogni volta che io ingrandisco o rimpicciolisco una foto, si salva la misura di quella foto.
+  // C'è anche la conferma in verde in basso a destra. Se non è così, deve esserlo.» Le prove qui sotto sono quelle del COMPUTER (le prime
+  // della lista sono quelle dell'anteprima mobile): ridimensionare in modifica deve arrivare su disco, restare dopo la ricarica,
+  // mostrare il segno verde nell'angolo e non toccare le altre foto della galleria.
+  ['ridimensiono una foto sul computer (modifica): su disco, dopo la ricarica, segno verde in basso a destra, le altre foto ferme', async ({ browser, base, dir }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const page = await ctx.newPage();
+    await openEditorPage(page, base);
+    const others = async () => (await page.evaluate(() => [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')].map((f) => f.querySelector('.photo-frame').getBoundingClientRect().width)));
+    const wBefore = await others();
+    await dropBadge(page);
+    const r = await dragOnPage(page, -70);
+    const d = await until(async () => { const w = widthOnDisk(dir, KEY, ':d'); return w !== null && Math.abs(w - r.after) < TOL ? w : null; });
+    const badge = await waitGreen(page);
+    const wAfter = await others();
+    const moved = wAfter.map((w, i) => (i === 0 ? 0 : Math.abs(w - wBefore[i]))).filter((x) => x > TOL).length; // le foto 1, 2, … non devono essersi mosse
+    await openEditorPage(page, base); const w2 = await photoWidth(page, 0);
+    await ctx.close();
+    const ok = Math.abs(r.after - r.before) > 5 && d !== null && Math.abs(w2 - r.after) < TOL && isGreenCorner(badge) && moved === 0;
+    return { ok, text: `foto ${r.before.toFixed(1)} → ${r.after.toFixed(1)} px, su disco (computer) ${d}, dopo la ricarica ${w2.toFixed(1)} px; segno verde ${badge ? `«${badge.text}» a ${badge.right}/${badge.bottom} px dall'angolo` : 'NON comparso'}; altre foto mosse: ${moved}` };
+  }],
+  ['ridimensiono una foto nell\'anteprima mobile: compare anche il segno verde in basso a destra', async ({ browser, base, dir }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } }); const page = await ctx.newPage();
+    const f = await openPreview(page, base); await enterEdit(f);
+    await dropBadge(f);
+    const r = await dragWithMouse(page, f, -40);
+    const d = await until(async () => { const w = widthOnDisk(dir); return w !== null && Math.abs(w - r.after) < TOL ? w : null; });
+    const badge = await waitGreen(f);
+    await ctx.close();
+    return { ok: d !== null && isGreenCorner(badge), text: `foto ${r.before.toFixed(1)} → ${r.after.toFixed(1)} px, su disco (telefono) ${d}; segno verde ${badge ? `«${badge.text}» a ${badge.right}/${badge.bottom} px dall'angolo` : 'NON comparso'}` };
+  }],
+  ['ridimensiono la foto ingrandita (modifica): su disco e «✓ Salvato»', async ({ browser, base, dir }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }); const page = await ctx.newPage();
+    await page.goto('about:blank');
+    await page.goto(`${base}/?edit${ROUTE}`, { waitUntil: 'load', timeout: 45000 });
+    await page.waitForSelector('.photo-track > figure.photo', { timeout: 25000 }); await waitReady(page); await sleep(1200);
+    await page.mouse.move(720, 450); // ferma lo scorrimento da solo
+    await page.click('.photo-track > figure.photo:not(.photo-clone) .photo-frame img'); // fuori dalla modifica il clic sulla foto la ingrandisce
+    await page.waitForSelector('#lightboxActiveFrame.is-active', { timeout: 8000 }); await sleep(1500);
+    await page.click('.edit-toggle'); // il pulsante sta sopra l'ingrandimento: da lì si accende la modifica (le maniglie della foto aperta lavorano solo in modifica)
+    await page.waitForFunction(() => document.body.classList.contains('edit-mode'), null, { timeout: 5000 }); await sleep(500);
+    await dropBadge(page);
+    const info = await page.evaluate(() => {
+      const fr = document.getElementById('lightboxActiveFrame'); const h = fr.querySelector(':scope > .resize-handle:not(.resize-handle-top)'); const hr = h.getBoundingClientRect(); const r = fr.getBoundingClientRect();
+      return { x: hr.left + hr.width / 2, y: hr.top + hr.height / 2, w: r.width, h: r.height };
+    });
+    await page.mouse.move(info.x, info.y); await page.mouse.down();
+    for (let i = 1; i <= 8; i++) await page.mouse.move(info.x - (60 * i) / 8, info.y);
+    await page.mouse.up();
+    const hud = await until(async () => { const t = await page.evaluate(() => (document.getElementById('zoom-resize-hud') || {}).textContent || ''); return /^✓ Salvato \(\d+ × \d+ px\)$/.test(t) ? t : null; }, 6000, 100);
+    const after = await page.evaluate(() => { const r = document.getElementById('lightboxActiveFrame').getBoundingClientRect(); return { w: r.width, h: r.height }; });
+    const badge = await waitGreen(page);
+    const portrait = info.w < info.h;
+    const entry = await until(async () => {
+      const box = (readDisk(dir).data['site-size-overrides-v1:d'] || {})['project.boudaries.zoom.0'];
+      if (!box) return null;
+      const got = parseFloat(portrait ? box.height : box.width), want = portrait ? after.h : after.w;
+      return Math.abs(got - want) < TOL ? box : null;
+    });
+    await ctx.close();
+    return { ok: !!hud && !!entry && isGreenCorner(badge) && Math.abs(after.w - info.w) > 5, text: `foto aperta ${Math.round(info.w)}×${Math.round(info.h)} → ${Math.round(after.w)}×${Math.round(after.h)} px; scritta «${hud || 'NON comparsa'}»; su disco ${entry ? JSON.stringify(entry) : 'NON arrivato'}; segno verde ${badge ? 'sì' : 'NON comparso'}` };
+  }],
   // Richiesta del proprietario (21 dicembre): quando si cambia l'ordine delle foto di una galleria sul computer, cambia anche sul telefono.
   // L'ordine è UNO SOLO (chiave "site-order-overrides-v1", senza il suffisso :d/:m di misure e posizioni): qui si prova che resti così.
   ['ordine delle foto cambiato sul computer: uguale su telefono, anteprima mobile e per chi visita', async ({ browser, base, dir }) => {
@@ -317,6 +408,7 @@ const TESTS = [
     browser = await pw.chromium.launch({ args: [`--host-resolver-rules=MAP ${LAN_HOST} 127.0.0.1`] });
     console.log(`Prova dei salvataggi: copia del sito in ${dir}, server su ${base} (sorgente: ${SRC})`);
     for (const [name, fn] of TESTS) {
+      if (ONLY && !name.toLowerCase().includes(ONLY)) continue;
       fs.writeFileSync(stateFile(dir), baseline); // ogni prova parte dallo stato del repository
       await sleep(400);
       let res;
