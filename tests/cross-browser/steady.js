@@ -124,7 +124,8 @@ async function openGallery(ctx, base, slug, width) {
     let slugs = await probe.evaluate(() => PROJECTS.filter((p) => (p.images || []).length).map((p) => p.slug));
     await probe.close();
     if (ONLY) slugs = slugs.filter((s) => ONLY.includes(s));
-    say(slugs.length >= 10, `il sito ha ${slugs.length} gallerie con foto`);
+    // con --only si chiede che ci siano tutte le gallerie nominate (un nome sbagliato deve farsi vedere); senza, che il sito ne abbia almeno 10
+    say(slugs.length >= (ONLY ? ONLY.length : 10), `il sito ha ${slugs.length} gallerie con foto${ONLY ? ` (chieste: ${ONLY.join(', ')})` : ''}`);
 
     for (const [label, opts] of Object.entries(VIEWS)) {
       const ctx = await browser.newContext(opts);
