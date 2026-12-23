@@ -5642,9 +5642,12 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
   // Dove deve stare la cima della barra sullo schermo nell'inquadratura di serie: in fondo alla finestra (fine della pagina). Se per questo la cima
   // della foto più alta resterebbe fuori dalla finestra per più di FRAME_MAX_TOP_CUT px (oggi 0: mai; portatili, foto molto alte) la foto ha la
   // precedenza: la barra sta più in basso, sotto il bordo.
+  // Tranne in una galleria con "anchorToEnd" (oggi «commercial»; 23 dicembre, «anche su desktop deve ancorarsi in fondo com tutte le altre gallerie
+  // fanno già»): lì la barra sta SEMPRE in fondo alla finestra, a fine pagina, e se la foto più alta non ci sta la sua cima resta fuori dal bordo alto
+  // (come sul telefono). Con la finestra abbastanza alta per la riduzione delle foto (fitPhotosToWindow) non cambia niente: la foto ci sta già.
   function framingHoldY() {
     const endY = barYAtPageEnd();
-    if (FRAME_PHOTO_FIRST) {
+    if (FRAME_PHOTO_FIRST && !anchorToEnd) {
       const photoY = barYForTallestPhoto();
       if (photoY - FRAME_TOP_MARGIN - endY > FRAME_MAX_TOP_CUT) return photoY;
     }
@@ -5683,8 +5686,8 @@ function renderGallery({ indexNumber, title, description, descriptionBox, images
     // Barra «tenuta» e foto in arrivo che deve restare intera (vedi il commento sopra, e holdNow qui sotto): la barra resta dov'è finché la cima
     // della foto non arriverebbe più su di protectTop, cioè sopra FRAME_TOP_MARGIN dal bordo alto o sopra dov'è già adesso (se la pagina era stata
     // messa più su: da lì non va oltre, ma niente salti). Con la barra che non si vede (discesa) non serve: l'inquadratura di serie è già fatta
-    // per la foto più alta della galleria.
-    const protectFrame = mode === "tenuta" && figures[current] ? figures[current].querySelector(".photo-frame") : null;
+    // per la foto più alta della galleria. Con "anchorToEnd" non c'è niente da proteggere: la barra non scende mai sotto il bordo (vedi framingHoldY).
+    const protectFrame = mode === "tenuta" && !anchorToEnd && figures[current] ? figures[current].querySelector(".photo-frame") : null;
     const protectTop = protectFrame
       ? Math.min(FRAME_TOP_MARGIN, holdY - (footerBar.getBoundingClientRect().top - protectFrame.getBoundingClientRect().top))
       : 0;
