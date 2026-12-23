@@ -2374,10 +2374,17 @@ async function checkCommercialGallery(context, base) {
     await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 12000 }).catch(() => {});
     await page.waitForTimeout(SETTLE_MS);
   };
+  // Le foto che il proprietario ha nascosto con la × («site-removed-images-v1», 22 dicembre: giamp.JPG) sono sul disco ma la pagina giustamente non le mostra: non si contano.
+  // Si chiede al sito stesso quali sono (stesse funzioni che usa per nasconderle), così il conto non può differire da quello della pagina.
   const state = (page) => page.evaluate(() => ({
     hash: location.hash,
     title: (document.querySelector('.topbar-title') || {}).textContent,
     onDisk: (Array.isArray(window.DYNAMIC_IMAGES) ? window.DYNAMIC_IMAGES : []).filter((f) => f.toLowerCase().startsWith('images/commercial/')),
+    hidden: (() => {
+      if (typeof removedIdsFor !== 'function' || typeof imageRemovalId !== 'function') return [];
+      const removed = removedIdsFor('project.commercial');
+      return (Array.isArray(window.DYNAMIC_IMAGES) ? window.DYNAMIC_IMAGES : []).filter((f) => f.toLowerCase().startsWith('images/commercial/') && removed.includes(imageRemovalId({ src: f }, 0)));
+    })(),
     figures: [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')].length,
     sideBySide: (() => { const f = [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')]; if (f.length < 2) return null; const a = f[0].getBoundingClientRect(); const b = f[1].getBoundingClientRect(); return b.left > a.left + 10 && Math.abs(b.top - a.top) < 5; })(),
     shown: [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone) .photo-frame img')].map((i) => decodeURIComponent((i.getAttribute('src') || '').replace(/\?.*$/, '').replace(/^.*?(images\/)/, '$1'))),
@@ -2415,9 +2422,10 @@ async function checkCommercialGallery(context, base) {
       const s = await state(page);
       realCount = s.onDisk.length;
       if (s.title !== 'commercial') problems.push(`${where}: il titolo della pagina è «${s.title}» invece di «commercial»`);
-      if (s.figures !== s.onDisk.length) problems.push(`${where}: la pagina mostra ${s.figures} foto ma in images/commercial/ ce ne sono ${s.onDisk.length}`);
+      const shownWanted = s.onDisk.length - s.hidden.length;
+      if (s.figures !== shownWanted) problems.push(`${where}: la pagina mostra ${s.figures} foto ma in images/commercial/ ce ne sono ${s.onDisk.length}${s.hidden.length ? ` (${s.hidden.length === 1 ? '1 nascosta' : `${s.hidden.length} nascoste`} con la ×: ne dovrebbe mostrare ${shownWanted})` : ''}`);
       await arrowsAndKeys(page, errors, s.figures > 1);
-      steps.push(s.onDisk.length ? `sul sito: ${s.onDisk.length} foto` : 'sul sito: cartella vuota, frecce e tasti senza errori');
+      steps.push(s.onDisk.length ? `sul sito: ${s.onDisk.length} foto${s.hidden.length ? `, ${s.hidden.length === 1 ? '1 nascosta' : `${s.hidden.length} nascoste`} con la ×` : ''}` : 'sul sito: cartella vuota, frecce e tasti senza errori');
       await page.close();
     }
     // 2. con tre foto finte nella cartella
@@ -2449,7 +2457,7 @@ async function checkCommercialGallery(context, base) {
       const missing = fake.filter((f) => !s.shown.includes(f));
       if (missing.length) problems.push(`${where}: con tre foto messe in images/commercial/ la pagina non le mostra tutte (mancano: ${missing.join(', ')}; mostrate: ${s.shown.join(', ') || 'nessuna'})`);
       if (s.sideBySide === false) problems.push(`${where}: le foto non stanno una accanto all'altra in un nastro orizzontale`);
-      if (s.figures !== s.onDisk.length || s.figures < 3) problems.push(`${where}: con tre foto in più nella cartella la pagina mostra ${s.figures} foto invece di ${s.onDisk.length}`);
+      if (s.figures !== s.onDisk.length - s.hidden.length || s.figures < 3) problems.push(`${where}: con tre foto in più nella cartella la pagina mostra ${s.figures} foto invece di ${s.onDisk.length - s.hidden.length}`);
       // il numero: quello che verrebbe dopo l'ultimo progetto della lista in home (si conta dalla home, nei nomi che sono progetti)
       const expected = await (async () => {
         await page.goto(url('#/'), { waitUntil: 'load', timeout: 45000 });

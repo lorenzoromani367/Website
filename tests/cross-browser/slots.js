@@ -110,10 +110,14 @@ async function readState(browser, base) {
           const sizes = loadSizeOverrides();
           const project = PROJECTS.find((p) => p.slug === gallery);
           const zoomOf = {};
+          const touchedOf = {}; // la foto ha una misura SALVATA legata al suo numero (project.<galleria>.image.N)?
           (project.images || []).forEach((img, idx) => {
             if (!img.src || img._gone) return;
             const ph = typeof zoomPhoto === 'function' ? zoomPhoto(img.src) : null;
-            zoomOf[img.src.split('/').pop().toLowerCase()] = (ph && sizes[ph.key]) || sizes[`project.${gallery}.zoom.${idx}`] || null;
+            const name = img.src.split('/').pop().toLowerCase();
+            zoomOf[name] = (ph && sizes[ph.key]) || sizes[`project.${gallery}.zoom.${idx}`] || null;
+            const saved = sizes[`project.${gallery}.image.${idx}`];
+            touchedOf[name] = !!(saved && (saved.width || saved.height));
           });
           return [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')].filter((f) => f.style.display !== 'none').map((f) => {
             const img = f.querySelector('img');
@@ -129,6 +133,7 @@ async function readState(browser, base) {
               frameW: frame.style.width || '', frameT: frame.style.transform || '',
               capText: ta ? ta.value : (cap ? cap.textContent.trim() : ''), capW: cap ? (cap.style.width || '') : '', capT: cap ? (cap.style.transform || '') : '', capH: ta ? (ta.style.height || '') : '',
               zoom: zoomOf[name.toLowerCase()] || null,
+              touched: !!touchedOf[name.toLowerCase()],
             };
           });
         }, slug);
@@ -138,12 +143,16 @@ async function readState(browser, base) {
   }
   return out;
 }
-// Le foto rimaste devono essere identiche a prima; "gone" = [galleria/nome] che devono essere sparite, "added" = [galleria/nome] che devono essere comparse in fondo
+// Le foto rimaste devono essere identiche a prima; "gone" = [galleria/nome] che devono essere sparite, "added" = [galleria/nome] che devono essere comparse in fondo.
+// Eccezione voluta (22 dicembre): una foto SENZA misura salvata (su quel formato) prende l'altezza di serie, uguale per tutte le foto senza misura della galleria e limitata
+// dalla più larga di loro (regola delle misure, vedi CLAUDE.md §3): se in prova arriva o parte una foto senza misura, la grandezza a schermo di quelle foto può cambiare di qualche
+// pixel senza che nessun numero sia scalato. Per quelle foto si confrontano tutte le altre cose (spostamento, didascalia, ingrandimento salvato, ordine), non la grandezza.
 function compareState(before, after, gone, added, tol = 1.5) {
   const goneSet = new Set(gone.map((x) => x.toLowerCase()));
   const addedSet = new Set(added.map((x) => x.toLowerCase()));
   const problems = [];
   let compared = 0;
+  let sizesCompared = 0;
   for (const view of Object.keys(before)) for (const slug of Object.keys(before[view])) {
     const A = before[view][slug];
     const B = (after[view] || {})[slug] || [];
@@ -156,8 +165,13 @@ function compareState(before, after, gone, added, tol = 1.5) {
       if (!b) { problems.push(`${view} ${slug}: ${a.name} è sparita`); continue; }
       compared += 1;
       const diffs = [];
-      for (const f of ['imgW', 'imgH', 'dx', 'dy']) if (Math.abs(a[f] - b[f]) > tol) diffs.push(`${f} ${a[f]}→${b[f]}`);
-      for (const f of ['frameW', 'frameT', 'capText', 'capW', 'capT', 'capH']) if (String(a[f]) !== String(b[f])) diffs.push(`${f} «${a[f]}»→«${b[f]}»`);
+      const bySavedSize = a.touched && b.touched; // la grandezza a schermo viene da una misura salvata: deve restare quella
+      if (bySavedSize) {
+        sizesCompared += 1;
+        for (const f of ['imgW', 'imgH', 'dx', 'dy']) if (Math.abs(a[f] - b[f]) > tol) diffs.push(`${f} ${a[f]}→${b[f]}`);
+        if (String(a.frameW) !== String(b.frameW)) diffs.push(`frameW «${a.frameW}»→«${b.frameW}»`);
+      } else if (a.touched !== b.touched) diffs.push(`la misura salvata è ${a.touched ? 'sparita' : 'comparsa'}`);
+      for (const f of ['frameT', 'capText', 'capW', 'capT', 'capH']) if (String(a[f]) !== String(b[f])) diffs.push(`${f} «${a[f]}»→«${b[f]}»`);
       if (!same(a.zoom, b.zoom)) diffs.push(`ingrandimento ${JSON.stringify(a.zoom)}→${JSON.stringify(b.zoom)}`);
       if (diffs.length) problems.push(`${view} ${slug}: ${a.name}: ${diffs.join('; ')}`);
     }
@@ -167,7 +181,7 @@ function compareState(before, after, gone, added, tol = 1.5) {
     const wantedFresh = [...addedSet].filter((x) => x.startsWith(`${slug}/`)).map((x) => x.slice(slug.length + 1));
     if (!same([...fresh].sort(), [...wantedFresh].sort())) problems.push(`${view} ${slug}: foto nuove attese [${wantedFresh.join(', ')}], trovate [${fresh.join(', ')}]`);
   }
-  return { compared, problems };
+  return { compared, sizesCompared, problems };
 }
 
 /* ------------------------------ la prova ------------------------------ */
@@ -241,7 +255,8 @@ function compareState(before, after, gone, added, tol = 1.5) {
     // 2) lo stato di ogni foto rimasta: identico
     const stateAfter = await readState(browser, web.base);
     const r = compareState(stateBefore, stateAfter, [`stills/${files.out}`, `stills/${files.moved}`, `counterpart/${files.counterOut}`, `commercial/${files.renamed}`], [`commercial/${files.moved}`, `commercial/${newName}`]);
-    say(r.problems.length === 0, `misure, spostamenti, didascalie, ingrandimenti e ordine delle altre ${r.compared} foto (computer e telefono) identici a prima${r.problems.length ? ` — ${r.problems.slice(0, 4).join(' | ')}` : ''}`);
+    say(r.problems.length === 0, `misure, spostamenti, didascalie, ingrandimenti e ordine delle altre ${r.compared} foto (computer e telefono) identici a prima; la grandezza a schermo è confrontata per le ${r.sizesCompared} che hanno una misura salvata${r.problems.length ? ` — ${r.problems.slice(0, 4).join(' | ')}` : ''}`);
+    say(r.sizesCompared >= 10, `la prova ha confrontato la grandezza di almeno 10 foto con misura salvata (${r.sizesCompared}): non è vuota`);
 
     // 3) rimettere le foto tolte: ognuna torna al suo posto, nessun posto in più
     fs.renameSync(at('commercial', files.moved), at('stills', files.moved));
