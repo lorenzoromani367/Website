@@ -1,8 +1,8 @@
 // Generato automaticamente dal server locale: contiene le modifiche fatte in modalità modifica
 // (posizioni, misure, voci tolte dalla home...). Non modificare a mano — si aggiorna da solo.
 window.SITE_STATE = {
-  "version": 1006,
-  "updatedAt": "2026-12-23T12:40:04.157Z",
+  "version": 1009,
+  "updatedAt": "2026-12-23T20:48:55.235Z",
   "data": {
     "core_archive_reset_v1": true,
     "fixed_single_pages_v2": true,
@@ -493,10 +493,6 @@ window.SITE_STATE = {
       },
       "project.counterpart.captionPos.11": {
         "x": 66.546875,
-        "y": 0
-      },
-      "project.counterpart.captionPos.14": {
-        "x": 61.890625,
         "y": 0
       },
       "project.counterpart.imagePos.18": {
@@ -1024,7 +1020,7 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.counterpart.image.14": {
-        "width": "352.279px",
+        "width": "333.563px",
         "height": ""
       },
       "project.counterpart.zoom.14": {
@@ -1100,7 +1096,7 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.counterpart.image.17": {
-        "width": "465.674px",
+        "width": "435.494px",
         "height": ""
       },
       "project.counterpart.image.9": {
@@ -1682,7 +1678,7 @@ window.SITE_STATE = {
         "height": ""
       },
       "project.commercial.image.10": {
-        "width": "350px",
+        "width": "198.759px",
         "height": ""
       }
     },
