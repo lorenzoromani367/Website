@@ -65,6 +65,10 @@
          La sua pagina (#/project/commercial) è una galleria che scorre in orizzontale come le altre, ma fuori dalla sequenza dei progetti, e regge la cartella images/commercial/ vuota
          (com'è nata: frecce e tasti senza errori) e piena (si prova con tre foto finte messe nella cartella: le mostra in un nastro orizzontale; le frecce in basso e i tasti ← → scorrono LE SUE foto
          e non portano mai in un altro progetto; il numero in alto e in fondo è quello dopo l'ultimo progetto della lista): checkCommercialGallery, «[commercial]», i tre motori;
+         e, sul telefono (390 × 600), la pagina di «commercial» si ancora nel fondo VERO quando si comincia a scorrere in giù, e ci resta mentre le foto cambiano altezza (anchorToEnd in content.js; la regola
+         «foto sempre intera» delle altre gallerie la fermava prima del fondo, con la barra coi numeri e le frecce fuori dallo schermo): checkCommercialAnchor, «[commercial in fondo]», i tre motori (dito vero in Chromium);
+         lo stesso sul computer con la finestra bassa (1440 × 640, dove le foto alte di «commercial» non ci stanno nemmeno rimpicciolite: la prima rotella in giù porta la pagina nel fondo VERO,
+         la barra con i numeri e le frecce resta dentro la finestra anche passando alla foto più alta): checkCommercialAnchorDesktop, «[commercial in fondo, computer]», i tre motori;
        - pagina About: i paragrafi mostrati sono quelli di testi/about.txt (dal 19 novembre il sito legge quel file; prima mostrava una copia in
          content.js e le modifiche al file non comparivano), con gli a capo dove sono scritti nel file e uno stacco per ogni riga vuota, come i testi
          delle gallerie (dal 25 novembre; prima un a capo valeva uno spazio), anche nel testo ingrandito (clic sul testo). Il file si rilegge e si divide
@@ -74,7 +78,7 @@
        posizione/dimensione degli elementi principali).
    Produce: riassunto in italiano (report/riassunto.md, anche nella pagina della corsa su GitHub), report.json, le schermate
    di ogni motore (report/schermate) e i confronti affiancati Chromium | Firefox | WebKit (report/confronti).
-   Uso:  node check.js --site=../../_site --out=report [--engines=chromium,firefox,webkit] [--quick]
+   Uso:  node check.js --site=../../_site --out=report [--engines=chromium,firefox,webkit] [--quick] [--only="#/project/commercial,..."]
    ========================================================================== */
 const fs = require('fs');
 const path = require('path');
@@ -2478,6 +2482,174 @@ async function checkCommercialGallery(context, base) {
   return problems;
 }
 
+// «Commercial» ancorata in fondo alla pagina (23 dicembre, richiesta del proprietario: «devi far ancorare alla fine della pagina, al fondo pagina, la pagina commercial quando inizia lo
+// scroll verso il basso»). Sul telefono le altre gallerie hanno la regola «foto sempre intera»: se la cima della foto, andando in fondo, uscisse dallo schermo la pagina si ferma PRIMA del
+// fondo vero (phoneFollowLimit in js/app_v58.js), con la barra coi numeri e le frecce tagliata o fuori. Le foto di «commercial» sono alte (fino a 780 px a 390 di larghezza) e con la
+// finestra di un iPhone con le barre di Safari quella regola le fermava 30-280 px prima del fondo, e arrivando una foto più alta la pagina non la seguiva. Con "anchorToEnd: true"
+// (content.js) il fondo di «commercial» è la fine vera della pagina. Si prova a 390 × 600 (iPhone piccolo, o Safari con le barre): con la foto PIÙ ALTA (scelta dalle misure della
+// pagina, non per nome) e il gesto di un dito che scende (eventi «touch» come quelli di [pagina bloccata], uguali nei tre motori) la pagina va in fondo VERO e la barra si vede
+// tutta; poi, restando in fondo, si passa a un'altra foto di altezza diversa e per tutto lo scorrimento (6 s) la pagina segue il fondo; in Chromium c'è anche un dito vero (CDP).
+// Con la regola vecchia il fondo si fermava a 271 px su 464 (390 × 750) e la barra scivolava sotto lo schermo.
+const COMMERCIAL_ANCHOR_VIEWPORT = { width: 390, height: 600 };
+async function checkCommercialAnchor(context, base) {
+  const problems = [];
+  if (context.__profile !== 'telefono') return problems;
+  const where = `Commercial, telefono ${COMMERCIAL_ANCHOR_VIEWPORT.width} × ${COMMERCIAL_ANCHOR_VIEWPORT.height}`;
+  const TOL = 2; // px (come [pagina bloccata])
+  const page = await context.newPage();
+  const rows = [];
+  try {
+    await page.setViewportSize(COMMERCIAL_ANCHOR_VIEWPORT);
+    await page.goto(`${base}/${LIVE_URL ? '' : '?visitor'}${COMMERCIAL_ROUTE}`, { waitUntil: 'load', timeout: 45000 });
+    await page.waitForSelector('.photo-track > figure.photo', { state: 'attached', timeout: 20000 });
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 12000 }).catch(() => {});
+    await holdAutoplay(page);
+    await page.waitForTimeout(SETTLE_MS + 1200);
+    const geo = await page.evaluate(() => {
+      const figs = [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')];
+      return { heights: figs.map((f) => { const img = f.querySelector('.photo-frame img'); return img ? img.getBoundingClientRect().height : 0; }), max: document.documentElement.scrollHeight - window.innerHeight };
+    });
+    if (geo.heights.length < 2 || geo.max < 60) { console.log(`  [commercial in fondo] ${context.__engine}: non provata (${geo.heights.length} foto, la pagina si scorre di ${Math.round(geo.max)} px)`); await page.close(); return problems; }
+    const tallest = geo.heights.indexOf(Math.max(...geo.heights)); // la foto che con la regola vecchia si fermava più lontano dal fondo
+    const first = Math.max(0, tallest - 1); // si ancora su quella prima (più bassa, se c'è) e poi si passa alla più alta: la pagina deve seguirla
+    const second = first === tallest ? tallest + 1 : tallest;
+    const current = () => page.evaluate(() => {
+      const figs = [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')]; const vp = document.querySelector('.photo-viewport').getBoundingClientRect();
+      let cur = 0; let best = Infinity; figs.forEach((f, i) => { const d = Math.abs(f.getBoundingClientRect().left - vp.left); if (d < best) { best = d; cur = i; } });
+      return cur;
+    });
+    const read = () => page.evaluate(() => ({ y: window.scrollY, max: document.documentElement.scrollHeight - window.innerHeight, barBottom: document.querySelector('.gallerybar').getBoundingClientRect().bottom, winH: window.innerHeight }));
+    // 1. si va alla prima foto (tasto →, uno ogni 650 ms: la galleria non accetta un altro cambio per mezzo secondo) e si aspetta che finisca di arrivare
+    for (let i = 0; i < first; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(650); }
+    if (first > 0) await page.waitForTimeout(7200);
+    const c1 = await current();
+    if (c1 !== first) problems.push(`${where}: la prova non è arrivata alla foto ${first + 1} (è alla ${c1 + 1})`);
+    // 2. il gesto: un dito che scende (sul riquadro delle foto, chiaramente in verticale): la pagina va in fondo VERO, e a dito ancora giù ci sta già
+    const g = await page.evaluate(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const mk = (type, touches, cancelable) => { const ev = new Event(type, { bubbles: true, cancelable }); ev.touches = touches; return ev; };
+      const vp = document.querySelector('.photo-viewport');
+      window.scrollTo(0, 0); await sleep(450);
+      vp.dispatchEvent(mk('touchstart', [{ clientX: 200, clientY: 500 }], false));
+      const prevented = [];
+      for (const [dx, dy] of [[2, -12], [4, -24], [6, -36], [8, -48], [10, -60]]) { const ev = mk('touchmove', [{ clientX: 200 + dx, clientY: 500 + dy }], true); vp.dispatchEvent(ev); prevented.push(ev.defaultPrevented); await sleep(16); }
+      await sleep(1700); // lo scivolamento dura da 0,45 a 1,15 s
+      const during = window.scrollY; const max = document.documentElement.scrollHeight - window.innerHeight; const barBottom = document.querySelector('.gallerybar').getBoundingClientRect().bottom;
+      vp.dispatchEvent(mk('touchend', [], false)); vp.dispatchEvent(new Event('touchstart')); // (il tocco finto fa ripartire l'avanzamento automatico: un altro tocco senza «touchend» lo ferma di nuovo)
+      return { prevented: prevented.filter(Boolean).length, during, max, barBottom, winH: window.innerHeight };
+    });
+    rows.push(`foto ${first + 1}: da 0 a ${Math.round(g.during)} (fondo ${Math.round(g.max)}), barra a ${Math.round(g.barBottom - g.winH)} px dallo schermo`);
+    if (Math.abs(g.max - g.during) > TOL) problems.push(`${where}: alla foto ${first + 1}, con un dito che scende, la pagina si ferma a ${Math.round(g.during)} px e il fondo vero è a ${Math.round(g.max)}: mancano ${Math.round(g.max - g.during)} px (la regola «foto sempre intera» fermava la pagina prima: phoneFollowLimit in js/app_v58.js, "anchorToEnd" in content.js)`);
+    if (g.barBottom - g.winH > TOL) problems.push(`${where}: alla foto ${first + 1}, in fondo, la barra con i numeri e le frecce finisce ${Math.round(g.barBottom - g.winH)} px sotto lo schermo`);
+    // 3. in fondo, si passa alla foto dopo (di altezza diversa: la galleria si allunga o si accorcia in 6 s): la pagina segue il fondo per tutto lo scorrimento
+    await page.waitForTimeout(900); // (il sito aspetta un quarto di secondo dall'ultimo movimento dell'utente prima di seguire il fondo)
+    await page.keyboard.press('ArrowRight');
+    const worst = await page.evaluate((duration) => new Promise((resolve) => {
+      const bar = document.querySelector('.gallerybar'); const t0 = performance.now(); let w = -1e9; let far = 0;
+      const tick = () => { setTimeout(() => { w = Math.max(w, bar.getBoundingClientRect().bottom - window.innerHeight); far = Math.max(far, document.documentElement.scrollHeight - window.innerHeight - window.scrollY); }, 0); if (performance.now() - t0 < duration) requestAnimationFrame(tick); else setTimeout(() => resolve({ barBelow: w, farFromEnd: far }), 60); };
+      requestAnimationFrame(tick);
+    }), 6900);
+    const e2 = await read(); const c2 = await current();
+    rows.push(`foto ${c2 + 1}: barra fino a ${Math.round(worst.barBelow)} px sotto lo schermo, a fine corsa la pagina è a ${Math.round(e2.max - e2.y)} px dal fondo`);
+    if (c2 !== second) problems.push(`${where}: la prova non è arrivata alla foto ${second + 1} (è alla ${c2 + 1})`);
+    if (worst.barBelow > TOL + 1) problems.push(`${where}: passando alla foto ${c2 + 1} con la pagina in fondo, la barra con i numeri e le frecce scivola sotto lo schermo di ${Math.round(worst.barBelow)} px: la pagina non segue il fondo mentre la galleria cambia altezza`);
+    if (e2.max - e2.y > TOL + 1) problems.push(`${where}: alla foto ${c2 + 1} la pagina finisce a ${Math.round(e2.max - e2.y)} px dal fondo vero`);
+    // 4. Chromium: il dito vero (CDP), dall'alto, sulla foto più alta
+    if (context.__engine === 'chromium') {
+      await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(600);
+      const cdp = await context.newCDPSession(page);
+      const T0 = Date.now() / 1000;
+      const touchT = (type, x, y, tms) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }], timestamp: T0 + tms / 1000 });
+      const ms = 160; const steps = 10;
+      await touchT('touchStart', 195, 540, 0);
+      for (let i = 1; i <= steps; i++) { await touchT('touchMove', 195, 540 - (90 * i) / steps, (ms * i) / steps); await page.waitForTimeout(Math.max(0, ms / steps - 2)); }
+      await touchT('touchEnd', 195, 450, ms);
+      let still = 0; let last = -1; const t0 = Date.now();
+      while (Date.now() - t0 < 4500 && still < 8) { await page.waitForTimeout(100); const y = await page.evaluate(() => window.scrollY); if (Math.abs(y - last) < 0.5) still++; else still = 0; last = y; }
+      const e3 = await read();
+      rows.push(`dito vero dall'alto: a ${Math.round(e3.y)} su ${Math.round(e3.max)}, barra a ${Math.round(e3.barBottom - e3.winH)} px dallo schermo`);
+      if (e3.max - e3.y > TOL) problems.push(`${where}: con un dito vero che scende dall'alto la pagina si ferma a ${Math.round(e3.y)} px e il fondo vero è a ${Math.round(e3.max)}: mancano ${Math.round(e3.max - e3.y)} px`);
+      if (e3.barBottom - e3.winH > TOL) problems.push(`${where}: con un dito vero, in fondo, la barra con i numeri e le frecce finisce ${Math.round(e3.barBottom - e3.winH)} px sotto lo schermo`);
+    }
+  } catch (e) {
+    problems.push(`prova di commercial in fondo non riuscita (${context.__engine}): ${String(e.message).split('\n')[0]}`);
+  }
+  console.log(`  [commercial in fondo] ${context.__engine}: ${rows.join(' · ') || 'nessun passo completato'}${problems.length ? ': PROBLEMI' : ': ok'}`);
+  await page.close();
+  return problems;
+}
+
+// «Commercial» ancorata in fondo anche sul COMPUTER (23 dicembre, «anche su desktop deve ancorarsi in fondo com tutte le altre gallerie fanno già»). Sul computer le altre gallerie arrivano
+// in fondo perché le foto, a schermo, si rimpiccioliscono quanto serve perché foto + barra stiano nella finestra (fitPhotosToWindow, al massimo −45 %); sotto i 750 px di altezza le foto
+// alte di «commercial» (fino a 534 px, più il vuoto sotto di loro) non ci stanno nemmeno così, la regola «foto sempre intera» fermava la discesa a metà pagina (framingHoldY) con la barra
+// coi numeri e le frecce fuori dalla finestra, e passando a una foto più alta la barra scivolava ancora più giù (protectFrame in startBarHold). Con "anchorToEnd: true" (content.js)
+// la barra sta SEMPRE in fondo alla finestra, a fine pagina (la cima della foto più alta può restare fuori dal bordo alto). Si prova a 1440 × 640: la prima rotella in giù porta la pagina
+// nel fondo VERO con la barra tutta dentro la finestra; poi, restando in fondo, si va alla foto più alta (tasto →, che cambia altezza della pagina in 6 s per volta) e per tutto il
+// tempo la barra non scende sotto il bordo e la pagina resta in fondo. Con la regola vecchia la discesa si fermava a 359 px su 720 e la barra restava 360 px sotto la finestra.
+const COMMERCIAL_ANCHOR_DESKTOP_VIEWPORT = { width: 1440, height: 640 };
+async function checkCommercialAnchorDesktop(context, base) {
+  const problems = [];
+  if (context.__profile !== 'computer') return problems; // una volta sola per motore (né il retina, uguale, né il telefono, che ha la sua prova)
+  const V = COMMERCIAL_ANCHOR_DESKTOP_VIEWPORT;
+  const where = `Commercial, computer ${V.width} × ${V.height}`;
+  const TOL = 2; // px (come [commercial in fondo] sul telefono)
+  const tag = `  [commercial in fondo, computer] ${context.__engine}`;
+  const page = await context.newPage();
+  const rows = [];
+  try {
+    await page.setViewportSize(V);
+    await page.goto(`${base}/${LIVE_URL ? '' : '?visitor'}${COMMERCIAL_ROUTE}`, { waitUntil: 'load', timeout: 45000 });
+    await page.waitForSelector('.photo-track > figure.photo', { state: 'attached', timeout: 20000 });
+    await page.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 12000 }).catch(() => {});
+    await holdAutoplay(page);
+    await page.waitForTimeout(SETTLE_MS + 1200); // (nei primi 2 s il sito non conta i movimenti della pagina)
+    const geo = await page.evaluate(() => {
+      const figs = [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')];
+      return { heights: figs.map((f) => { const img = f.querySelector('.photo-frame img'); return img ? img.getBoundingClientRect().height : 0; }), max: document.documentElement.scrollHeight - window.innerHeight };
+    });
+    if (geo.heights.length < 2 || geo.max < 150) { console.log(`${tag}: non provata (${geo.heights.length} foto, la pagina si scorre di ${Math.round(geo.max)} px)`); await page.close(); return problems; }
+    const tallest = geo.heights.indexOf(Math.max(...geo.heights)); // la foto che con la regola vecchia faceva scivolare di più la barra
+    const read = () => page.evaluate(() => ({ y: window.scrollY, max: document.documentElement.scrollHeight - window.innerHeight, barBottom: document.querySelector('.gallerybar').getBoundingClientRect().bottom, winH: window.innerHeight }));
+    const current = () => page.evaluate(() => {
+      const figs = [...document.querySelectorAll('.photo-track > figure.photo:not(.photo-clone)')]; const vp = document.querySelector('.photo-viewport').getBoundingClientRect();
+      let cur = 0; let best = Infinity; figs.forEach((f, i) => { const d = Math.abs(f.getBoundingClientRect().left - vp.left); if (d < best) { best = d; cur = i; } });
+      return cur;
+    });
+    // 1. la rotella dalla cima (due scatti, come [accompagnamento]): la pagina va in fondo VERO, con la barra tutta dentro la finestra
+    await page.mouse.wheel(0, 100); await page.waitForTimeout(80); await page.mouse.wheel(0, 100);
+    await page.waitForTimeout(400);
+    let still = 0; let last = -1; const t0 = Date.now();
+    while (Date.now() - t0 < 9500 && still < 8) { await page.waitForTimeout(100); const y = await page.evaluate(() => window.scrollY); if (Math.abs(y - last) < 0.5) still++; else still = 0; last = y; }
+    const e1 = await read();
+    if (e1.y < 5) { console.log(`${tag}: saltata (la rotella non ha mosso la pagina)`); await page.close(); return problems; } // browser di prova: niente da controllare
+    rows.push(`rotella: da 0 a ${Math.round(e1.y)} (fondo ${Math.round(e1.max)}), barra a ${Math.round(e1.barBottom - e1.winH)} px dallo schermo`);
+    if (e1.max - e1.y > TOL) problems.push(`${where}: con la rotella la pagina si ferma a ${Math.round(e1.y)} px e il fondo vero è a ${Math.round(e1.max)}: mancano ${Math.round(e1.max - e1.y)} px (con la finestra bassa la foto più alta non sta con la barra, ma «commercial» deve ancorarsi in fondo lo stesso: "anchorToEnd")`);
+    if (e1.barBottom - e1.winH > TOL) problems.push(`${where}: in fondo, la barra con i numeri e le frecce finisce ${Math.round(e1.barBottom - e1.winH)} px sotto la finestra`);
+    // 2. in fondo, si va alla foto più alta (un tasto → ogni 650 ms: la galleria non accetta un altro cambio per mezzo secondo): la pagina cambia altezza a ogni foto e deve restare in fondo
+    await holdAutoplay(page); // (la pagina si è mossa sotto il mouse: lo si rimette sulle foto, che fermano l'avanzamento automatico)
+    await page.waitForTimeout(900);
+    const duration = tallest * 650 + 7200;
+    const watching = page.evaluate((ms) => new Promise((resolve) => {
+      const bar = document.querySelector('.gallerybar'); const t1 = performance.now(); let w = -1e9; let far = 0;
+      const tick = () => { setTimeout(() => { w = Math.max(w, bar.getBoundingClientRect().bottom - window.innerHeight); far = Math.max(far, document.documentElement.scrollHeight - window.innerHeight - window.scrollY); }, 0); if (performance.now() - t1 < ms) requestAnimationFrame(tick); else setTimeout(() => resolve({ barBelow: w, farFromEnd: far }), 60); };
+      requestAnimationFrame(tick);
+    }), duration);
+    for (let i = 0; i < tallest; i++) { await page.waitForTimeout(650); await page.keyboard.press('ArrowRight'); }
+    const worst = await watching;
+    const e2 = await read(); const c2 = await current();
+    rows.push(`foto ${c2 + 1}: barra fino a ${Math.round(worst.barBelow)} px sotto la finestra, la pagina fino a ${Math.round(worst.farFromEnd)} px dal fondo, a fine corsa a ${Math.round(e2.max - e2.y)} px`);
+    if (c2 !== tallest) problems.push(`${where}: la prova non è arrivata alla foto ${tallest + 1} (è alla ${c2 + 1})`);
+    if (worst.barBelow > TOL + 1) problems.push(`${where}: passando alle foto con la pagina in fondo, la barra con i numeri e le frecce scivola sotto la finestra di ${Math.round(worst.barBelow)} px: la pagina non segue il fondo mentre la galleria cambia altezza`);
+    if (worst.farFromEnd > 8) problems.push(`${where}: passando alle foto la pagina arriva a ${Math.round(worst.farFromEnd)} px dal fondo vero (deve restarci; 8 px di tolleranza per fotogramma: l'altezza della galleria cambia a ogni fotogramma e la pagina la segue un attimo dopo)`);
+    if (e2.max - e2.y > TOL + 1) problems.push(`${where}: alla foto ${c2 + 1} la pagina finisce a ${Math.round(e2.max - e2.y)} px dal fondo vero`);
+  } catch (e) {
+    problems.push(`prova di commercial in fondo sul computer non riuscita (${context.__engine}): ${String(e.message).split('\n')[0]}`);
+  }
+  console.log(`${tag}: ${rows.join(' · ') || 'nessun passo completato'}${problems.length ? ': PROBLEMI' : ': ok'}`);
+  await page.close();
+  return problems;
+}
+
 async function runEngine(engine, base, origin, routes) {
   const variant = VARIANTS[engine] || { engine };
   const browser = await pw[variant.engine].launch(variant.args ? { args: variant.args } : {});
@@ -2501,7 +2673,7 @@ async function runEngine(engine, base, origin, routes) {
       if (route === NOCUT_ROUTE) { r.problems.push(...await checkPhotoNotCut(context, base)); r.problems.push(...await checkCaptionWeight(context, base)); }
       if (route === ABOUT_ROUTE) { r.problems.push(...await checkAboutText(context, base)); r.problems.push(...await checkGalleryTextZoom(context, base)); }
       if (route === ARCHIVE_ROUTE) r.problems.push(...await checkArchiveArrows(context, base));
-      if (route === COMMERCIAL_ROUTE) r.problems.push(...await checkCommercialGallery(context, base));
+      if (route === COMMERCIAL_ROUTE) { r.problems.push(...await checkCommercialGallery(context, base)); r.problems.push(...await checkCommercialAnchor(context, base)); r.problems.push(...await checkCommercialAnchorDesktop(context, base)); }
       if (route === REACH_ROUTE) { r.problems.push(...await checkReachBottom(context, base)); r.problems.push(...await checkFitToWindow(context, base)); r.problems.push(...await checkCanvasColour(context, base)); r.problems.push(...await checkPhoneSwipe(context, base)); r.problems.push(...await checkFingerSwipe(context, base)); r.problems.push(...await checkReleaseSmooth(context, base)); r.problems.push(...await checkPageSnap(context, base)); r.problems.push(...await checkStaleTab(context, base)); r.problems.push(...await checkAutoSlideSpeed(context, base)); }
       if (route === PHONE_BOTTOM_ROUTE) r.problems.push(...await checkPhoneBottom(context, base));
       results.push({ engine, profile: profileName, route, problems: r.problems, metrics: r.metrics, shot: withShot && fs.existsSync(shotPath) ? shotPath : null });
@@ -2664,6 +2836,7 @@ function summary(all, diffs, started, visual) {
     routes = ['', '#/', ...PROJECTS.map((p) => `#/project/${p.slug}`), '#/archive', '#/about', '#/contacts', '#/zzz']; // '' = l'indirizzo del sito senza nient'altro, come lo scrive un visitatore
   } catch (e) { console.error('Non riesco a leggere l\'elenco dei progetti da content.js:', e.message); process.exit(2); }
   if (QUICK) routes = routes.filter((r) => ['#/', '#/project/boudaries', RISE_ROUTE, '#/project/stills', '#/archive', '#/contacts', '#/zzz'].includes(r));
+  if (args.only && args.only !== true) { const want = String(args.only).split(','); routes = routes.filter((r) => want.includes(r)); } // --only="#/project/commercial,#/archive": solo queste pagine (per provare una cosa sola; mai in CI)
   console.log(`Sito: ${LIVE_URL ? 'VERO ' + LIVE_URL : SITE + ' (' + origin + ')'} — ${routes.length} pagine × ${Object.keys(PROFILES).length} formati × ${ENGINES.length} motori (${ENGINES.join(', ')})`);
   const all = await Promise.all(ENGINES.map((engine) => runEngine(engine, base, origin, routes).catch((e) => ({ engine, version: '?', results: [{ engine, profile: '-', route: '-', problems: [`il motore non è partito: ${String(e.message).split('\n')[0]}`], metrics: null, shot: null }] }))));
   if (server) server.close();
